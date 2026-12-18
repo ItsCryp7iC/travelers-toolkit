@@ -1116,6 +1116,18 @@
     "release_order": 4.227
   },
   {
+    "id": "BlazingLionfang",
+    "name": "Blazing Lionfang",
+    "rarity": "★★★★",
+    "type": "Claymore",
+    "materials": {
+      "ascension_material_family_id": "BlazingSacrificialHearts",
+      "enhancement_material_family_id": "MindlessIceborn",
+      "enemy_material_family_id": "AberrantChimericMonsters"
+    },
+    "release_order": 4.228
+  },
+  {
     "id": "DragonsBane",
     "name": "Dragon's Bane",
     "rarity": "★★★★",
@@ -2472,6 +2484,18 @@
     "release_order": 5.211
   },
   {
+    "id": "TorrentsOfSpring",
+    "name": "Torrents of Spring",
+    "rarity": "★★★★★",
+    "type": "Claymore",
+    "materials": {
+      "ascension_material_family_id": "PaleStarArmy",
+      "enhancement_material_family_id": "VolkodlakBrute",
+      "enemy_material_family_id": "AberrantChimericMonsters"
+    },
+    "release_order": 5.212
+  },
+  {
     "id": "PrimordialJadeWingedSpear",
     "name": "Primordial Jade Winged Spear",
     "rarity": "★★★★★",
@@ -3022,5 +3046,17 @@
       "enemy_material_family_id": "FatuiOprichniki"
     },
     "release_order": 5.512
+  },
+  {
+    "id": "Silverdawn",
+    "name": "Silverdawn",
+    "rarity": "★★★★★",
+    "type": "Bow",
+    "materials": {
+      "ascension_material_family_id": "TheFrostEmperor",
+      "enhancement_material_family_id": "MindlessIceborn",
+      "enemy_material_family_id": "SnowlandFae"
+    },
+    "release_order": 5.513
   }
 ]

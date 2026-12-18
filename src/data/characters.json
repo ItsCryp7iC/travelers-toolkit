@@ -1950,5 +1950,37 @@
       "gem_family_id": "VajradaAmethyst"
     },
     "release_order": 122
+  },
+  {
+    "id": "Danica",
+    "name": "Danica",
+    "rarity": "★★★★★",
+    "weapon_type": "Claymore",
+    "element": "Electro",
+    "materials": {
+      "world_boss_material_id": "DamagedFlint",
+      "weekly_boss_material_id": "TwistedWitheredBranch",
+      "talent_material_family_id": "Glory",
+      "enemy_material_family_id": "SnowlandFae",
+      "local_specialty_id": "Flockingweed",
+      "gem_family_id": "VajradaAmethyst"
+    },
+    "release_order": 123
+  },
+  {
+    "id": "Anastasya",
+    "name": "Anastasya",
+    "rarity": "★★★★★",
+    "weapon_type": "Bow",
+    "element": "Cryo",
+    "materials": {
+      "world_boss_material_id": "ShatteredStabilityAnchor",
+      "weekly_boss_material_id": "EffulgentIllusionsCrown",
+      "talent_material_family_id": "Charity",
+      "enemy_material_family_id": "AberrantChimericMonsters",
+      "local_specialty_id": "FairyWormwood",
+      "gem_family_id": "ShivadaJade"
+    },
+    "release_order": 124
   }
 ]

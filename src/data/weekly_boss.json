@@ -334,5 +334,29 @@
     "boss_name": "Exalted Master of the Heretical Path",
     "region": "Sumeru",
     "sortOrder": 3.042
+  },
+  {
+    "id": "EffulgentIllusionsArmor",
+    "name": "Effulgent Illusion's Armor",
+    "type": "weekly_boss",
+    "boss_name": "Matrix of Eternally Transcendent Algorithms",
+    "region": "Snezhnaya",
+    "sortOrder": 3.043
+  },
+  {
+    "id": "EffulgentIllusionsCrown",
+    "name": "Effulgent Illusion's Crown",
+    "type": "weekly_boss",
+    "boss_name": "Matrix of Eternally Transcendent Algorithms",
+    "region": "Snezhnaya",
+    "sortOrder": 3.044
+  },
+  {
+    "id": "EffulgentIllusionsEssence",
+    "name": "Effulgent Illusion's Essence",
+    "type": "weekly_boss",
+    "boss_name": "Matrix of Eternally Transcendent Algorithms",
+    "region": "Snezhnaya",
+    "sortOrder": 3.045
   }
 ]

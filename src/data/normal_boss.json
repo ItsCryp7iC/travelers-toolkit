@@ -390,5 +390,13 @@
     "boss_name": "Wavebinder",
     "region": "Snezhnaya",
     "sortOrder": 2.049
+  },
+  {
+    "id": "DamagedFlint",
+    "name": "Damaged Flint",
+    "type": "normal_boss",
+    "boss_name": "Chimeric Shellspinner",
+    "region": "Snezhnaya",
+    "sortOrder": 2.05
   }
 ]
