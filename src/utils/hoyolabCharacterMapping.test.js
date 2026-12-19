@@ -1,8 +1,36 @@
 import { describe, it, expect } from 'vitest';
-import { mapHoyolabCharacter, mapHoyolabWeapon } from './hoyolabCharacterMapping';
+import {
+  mapHoyolabCharacter,
+  mapHoyolabWeapon,
+} from './hoyolabCharacterMapping';
 
 describe('hoyolabCharacterMapping', () => {
   describe('mapHoyolabCharacter', () => {
+    it.each([
+      [10000136, 'Mitya'],
+      [10000137, 'Valeriy'],
+      [10000147, 'Danica'],
+      [10000149, 'Anastasya'],
+    ])('maps repaired avatar %s', (id, canonicalId) => {
+      expect(mapHoyolabCharacter({ id })).toMatchObject({
+        status: 'matched',
+        canonicalId,
+      });
+    });
+
+    it.each([10000117, 10000118])(
+      'leaves excluded Manekin %s unmapped',
+      (id) => {
+        expect(mapHoyolabCharacter({ id }).status).toBe('unmapped');
+      }
+    );
+
+    it('maps the second Traveler gender ID', () => {
+      expect(
+        mapHoyolabCharacter({ id: 10000007, element: 'Cryo' }).canonicalId
+      ).toBe('TravelerCryo');
+    });
+
     it('normal numeric character ID maps correctly', () => {
       const res = mapHoyolabCharacter({ id: 10000046 });
       expect(res.status).toBe('matched');
@@ -30,8 +58,16 @@ describe('hoyolabCharacterMapping', () => {
     });
 
     // Traveler Elements
-    const elements = ['Anemo', 'Geo', 'Electro', 'Dendro', 'Hydro', 'Pyro', 'Cryo'];
-    elements.forEach(elem => {
+    const elements = [
+      'Anemo',
+      'Geo',
+      'Electro',
+      'Dendro',
+      'Hydro',
+      'Pyro',
+      'Cryo',
+    ];
+    elements.forEach((elem) => {
       it(`Traveler ${elem}`, () => {
         const res = mapHoyolabCharacter({ id: 10000005, element: elem });
         expect(res.status).toBe('matched');
@@ -52,6 +88,18 @@ describe('hoyolabCharacterMapping', () => {
   });
 
   describe('mapHoyolabWeapon', () => {
+    it.each([
+      [14525, 'StarsealedEdict'],
+      [15517, 'Silverdawn'],
+      [12517, 'TorrentsOfSpring'],
+      [12438, 'BlazingLionfang'],
+    ])('maps repaired weapon %s', (id, canonicalId) => {
+      expect(mapHoyolabWeapon({ id })).toMatchObject({
+        status: 'matched',
+        canonicalId,
+      });
+    });
+
     it('known numeric weapon ID', () => {
       const res = mapHoyolabWeapon({ id: 13501 });
       expect(res.status).toBe('matched');
@@ -59,10 +107,12 @@ describe('hoyolabCharacterMapping', () => {
       expect(res.weaponName).toBe('Staff of Homa');
     });
 
-    it('apostrophes (e.g. Lion\'s Roar)', () => {
+    it("apostrophes (e.g. Lion's Roar)", () => {
       // Find Lion's roar id
       const map = require('../data/hoyolabMap.json');
-      const lionsRoarId = Object.keys(map.weapons).find(k => map.weapons[k] === 'LionsRoar');
+      const lionsRoarId = Object.keys(map.weapons).find(
+        (k) => map.weapons[k] === 'LionsRoar'
+      );
       if (lionsRoarId) {
         const res = mapHoyolabWeapon({ id: parseInt(lionsRoarId) });
         expect(res.status).toBe('matched');
@@ -72,7 +122,9 @@ describe('hoyolabCharacterMapping', () => {
 
     it('punctuation (e.g. "The Catch")', () => {
       const map = require('../data/hoyolabMap.json');
-      const catchId = Object.keys(map.weapons).find(k => map.weapons[k] === 'TheCatch');
+      const catchId = Object.keys(map.weapons).find(
+        (k) => map.weapons[k] === 'TheCatch'
+      );
       if (catchId) {
         const res = mapHoyolabWeapon({ id: parseInt(catchId) });
         expect(res.status).toBe('matched');

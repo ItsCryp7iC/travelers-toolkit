@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { formatCharData, formatWeaponData } from './builderFormatters';
-import { buildMatJson } from './materialBuilders';
+import { buildMaterialLookupMap } from './builderValidation';
 
 describe('builderFormatters', () => {
   describe('formatCharData', () => {
@@ -11,23 +11,16 @@ describe('builderFormatters', () => {
         weapon_type: 'Polearm',
         element: 'Pyro',
         materials: {
-          world_boss_material_id: 'juvenile_jade',
-          weekly_boss_material_id: 'bloodjade_branch',
-          talent_material_family_id: 'diligence',
-          enemy_material_family_id: 'whopperflower',
-          local_specialty_id: 'silk_flower',
-          gem_family_id: 'agnidus_agate'
-        }
+          world_boss_material_id: ' Juvenile Jade ',
+          weekly_boss_material_id: ' Bloodjade Branch ',
+          talent_material_family_id: ' Diligence ',
+          enemy_material_family_id: 'Whopperflower',
+          local_specialty_id: 'Silk Flower',
+          gem_family_id: 'AgnidusAgate',
+        },
       };
 
-      const lookupMap = {
-        'juvenile_jade': 'JuvenileJade',
-        'bloodjade_branch': 'BloodjadeBranch',
-        'diligence': 'Diligence',
-        'whopperflower': 'Whopperflower',
-        'silk_flower': 'SilkFlower',
-        'agnidus_agate': 'AgnidusAgate'
-      };
+      const lookupMap = buildMaterialLookupMap({});
 
       const result = formatCharData(data, 15, lookupMap);
 
@@ -50,21 +43,27 @@ describe('builderFormatters', () => {
         rarity: 5,
         type: 'Polearm', // block 3
         materials: {
-          ascension_material_family_id: 'aerosiderite',
-          enhancement_material_family_id: 'abyss_mage',
-          enemy_material_family_id: 'slime'
-        }
+          ascension_material_family_id: ' Aerosiderite ',
+          enhancement_material_family_id: ' Abyss Mage ',
+          enemy_material_family_id: 'Slime',
+        },
       };
 
-      const lookupMap = {
-        'aerosiderite': 'Aerosiderite',
-        'abyss_mage': 'AbyssMage',
-        'slime': 'Slime'
-      };
+      const lookupMap = buildMaterialLookupMap({});
 
       const existingWeapons = [
-        { name: 'Primordial Jade Winged-Spear', type: 'Polearm', rarity: '★★★★★', release_order: 5.301 },
-        { name: 'Skyward Spine', type: 'Polearm', rarity: 5, release_order: 5.302 }
+        {
+          name: 'Primordial Jade Winged-Spear',
+          type: 'Polearm',
+          rarity: '★★★★★',
+          release_order: 5.301,
+        },
+        {
+          name: 'Skyward Spine',
+          type: 'Polearm',
+          rarity: 5,
+          release_order: 5.302,
+        },
       ];
 
       const result = formatWeaponData(data, existingWeapons, lookupMap);
@@ -75,7 +74,9 @@ describe('builderFormatters', () => {
       expect(result.type).toBe('Polearm');
       expect(result.release_order).toBe(5.303); // Next sequence
 
-      expect(result.materials.ascension_material_family_id).toBe('Aerosiderite');
+      expect(result.materials.ascension_material_family_id).toBe(
+        'Aerosiderite'
+      );
       expect(result.materials.enemy_material_family_id).toBe('Slime');
     });
   });

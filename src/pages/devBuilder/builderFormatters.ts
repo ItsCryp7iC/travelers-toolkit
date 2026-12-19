@@ -1,8 +1,22 @@
 import { toPascalCase } from '../../utils/assetHelper';
 import { WEAPON_TYPE_MAP } from './constants';
-import type { CharacterBuilderInput, WeaponBuilderInput } from '../../types/devBuilder';
+import type {
+  CharacterBuilderInput,
+  WeaponBuilderInput,
+} from '../../types/devBuilder';
 
-export type MaterialLookupMap = Record<string, string>;
+export type MaterialLookupMap = Record<string, Record<string, string>>;
+
+function resolveMaterialInput(
+  field: string,
+  value: string,
+  lookupMap: MaterialLookupMap
+): string {
+  const id = (value || '').trim();
+  const resolved = lookupMap[field]?.[id];
+  // Keep unrecognized text for actionable dependency validation.
+  return typeof resolved === 'string' ? resolved : id;
+}
 
 export interface GeneratedCharacterEntry {
   id: string;
@@ -40,28 +54,63 @@ export interface WeaponReleaseOrderEntry {
   release_order?: number;
 }
 
-export const sanitizeText = <T>(str: T): T | string => typeof str === 'string' ? str.replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '') : str;
+export const sanitizeText = <T>(str: T): T | string =>
+  typeof str === 'string'
+    ? str.replace(/[\u00AD\u200B-\u200D\uFEFF]/g, '')
+    : str;
 
-export function formatCharData(d: CharacterBuilderInput, releaseOrderNum: number, lookupMap: MaterialLookupMap): GeneratedCharacterEntry {
+export function formatCharData(
+  d: CharacterBuilderInput,
+  releaseOrderNum: number,
+  lookupMap: MaterialLookupMap
+): GeneratedCharacterEntry {
   return {
     id: toPascalCase(d.name || ''),
     name: sanitizeText(d.name) as string,
-    rarity: "★".repeat(d.rarity),
+    rarity: '★'.repeat(d.rarity),
     weapon_type: d.weapon_type,
     element: d.element,
     materials: {
-      world_boss_material_id: lookupMap[d.materials.world_boss_material_id] || '',
-      weekly_boss_material_id: lookupMap[d.materials.weekly_boss_material_id] || '',
-      talent_material_family_id: lookupMap[d.materials.talent_material_family_id] || '',
-      enemy_material_family_id: lookupMap[d.materials.enemy_material_family_id] || '',
-      local_specialty_id: lookupMap[d.materials.local_specialty_id] || '',
-      gem_family_id: lookupMap[d.materials.gem_family_id] || '',
+      world_boss_material_id: resolveMaterialInput(
+        'world_boss_material_id',
+        d.materials.world_boss_material_id,
+        lookupMap
+      ),
+      weekly_boss_material_id: resolveMaterialInput(
+        'weekly_boss_material_id',
+        d.materials.weekly_boss_material_id,
+        lookupMap
+      ),
+      talent_material_family_id: resolveMaterialInput(
+        'talent_material_family_id',
+        d.materials.talent_material_family_id,
+        lookupMap
+      ),
+      enemy_material_family_id: resolveMaterialInput(
+        'enemy_material_family_id',
+        d.materials.enemy_material_family_id,
+        lookupMap
+      ),
+      local_specialty_id: resolveMaterialInput(
+        'local_specialty_id',
+        d.materials.local_specialty_id,
+        lookupMap
+      ),
+      gem_family_id: resolveMaterialInput(
+        'gem_family_id',
+        d.materials.gem_family_id,
+        lookupMap
+      ),
     },
-    release_order: releaseOrderNum
-  }
+    release_order: releaseOrderNum,
+  };
 }
 
-export function formatWeaponData(d: WeaponBuilderInput, allWeapons: WeaponReleaseOrderEntry[], lookupMap: MaterialLookupMap): GeneratedWeaponEntry {
+export function formatWeaponData(
+  d: WeaponBuilderInput,
+  allWeapons: WeaponReleaseOrderEntry[],
+  lookupMap: MaterialLookupMap
+): GeneratedWeaponEntry {
   const typeBlock = (WEAPON_TYPE_MAP as Record<string, number>)[d.type] || 1;
   const rarity = d.rarity || 5;
 
@@ -85,13 +134,25 @@ export function formatWeaponData(d: WeaponBuilderInput, allWeapons: WeaponReleas
   return {
     id: toPascalCase(d.name || ''),
     name: sanitizeText(d.name) as string,
-    rarity: "★".repeat(d.rarity),
+    rarity: '★'.repeat(d.rarity),
     type: d.type,
     materials: {
-      ascension_material_family_id: lookupMap[d.materials.ascension_material_family_id] || '',
-      enhancement_material_family_id: lookupMap[d.materials.enhancement_material_family_id] || '',
-      enemy_material_family_id: lookupMap[d.materials.enemy_material_family_id] || '',
+      ascension_material_family_id: resolveMaterialInput(
+        'ascension_material_family_id',
+        d.materials.ascension_material_family_id,
+        lookupMap
+      ),
+      enhancement_material_family_id: resolveMaterialInput(
+        'enhancement_material_family_id',
+        d.materials.enhancement_material_family_id,
+        lookupMap
+      ),
+      enemy_material_family_id: resolveMaterialInput(
+        'enemy_material_family_id',
+        d.materials.enemy_material_family_id,
+        lookupMap
+      ),
     },
-    release_order: releaseOrderNum
-  }
+    release_order: releaseOrderNum,
+  };
 }

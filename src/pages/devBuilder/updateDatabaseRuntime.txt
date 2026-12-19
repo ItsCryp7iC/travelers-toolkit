@@ -1,0 +1,241 @@
+// Standalone runtime included in the generated .cjs file.
+const { isDeepStrictEqual } = require('node:util');
+const { randomUUID } = require('node:crypto');
+const dataDir = path.join(__dirname, 'src', 'data');
+const supportedFiles = new Set([
+  'characters.json',
+  'weapons.json',
+  'normal_boss.json',
+  'weekly_boss.json',
+  'local_specialty.json',
+  'talent_materials.json',
+  'weapon_ascension.json',
+  'common_enemy.json',
+  'elite_enemy.json',
+]);
+const lockPath = path.join(dataDir, '.update-db.lock');
+const readFiles = new Map();
+const changes = new Map();
+
+function read(filename) {
+  if (!readFiles.has(filename)) {
+    const raw = fs.readFileSync(path.join(dataDir, filename), 'utf8');
+    readFiles.set(filename, { raw, data: parseDatabaseJson(raw, filename) });
+  }
+  return readFiles.get(filename).data;
+}
+
+function prepare(filename, next) {
+  const original = read(filename);
+  if (!isDeepStrictEqual(original, next)) changes.set(filename, next);
+}
+
+function checkRecords(records, filename) {
+  const errors = databaseRecordErrors(records, filename);
+  if (errors.length) throw new Error(errors.join('\n'));
+}
+
+function planUpdates() {
+  const insertedEntities = [];
+  for (const [filename, stagedEntries] of Object.entries(stagedData)) {
+    const entries = Array.isArray(stagedEntries)
+      ? stagedEntries.map((entry) =>
+          normalizeMaterialReferences(entry, filename)
+        )
+      : stagedEntries;
+    if (!supportedFiles.has(filename))
+      throw new Error(`Unsupported database file: ${filename}`);
+    checkRecords(entries, filename);
+    if (!entries.length) continue;
+    const current = read(filename);
+    checkRecords(current, filename);
+    const next = [...current];
+    const byId = new Map(current.map((entry) => [entry.id, entry]));
+    for (const entry of entries) {
+      if (typeof entry.name !== 'string' || !entry.name.trim())
+        throw new Error(`${filename}: missing name for ${entry.id}`);
+      if ('hoyolabId' in entry || 'mappingOnly' in entry)
+        throw new Error(
+          `${filename}: mapping metadata belongs in stagedMappings`
+        );
+      const previous = byId.get(entry.id);
+      if (previous && !isDeepStrictEqual(previous, entry))
+        throw new Error(
+          `${filename}: existing internal ID ${entry.id} has conflicting data`
+        );
+      if (!previous) {
+        next.push(entry);
+        if (MATERIAL_REFERENCE_FILES[filename])
+          insertedEntities.push({ filename, entry });
+      }
+    }
+    checkRecords(next, filename);
+    if (next.length !== current.length) {
+      const orderKey = next.some((item) => 'release_order' in item)
+        ? 'release_order'
+        : next.some((item) => 'sortOrder' in item)
+          ? 'sortOrder'
+          : null;
+      if (orderKey)
+        next.sort(
+          (a, b) => (a[orderKey] ?? Infinity) - (b[orderKey] ?? Infinity)
+        );
+    }
+    prepare(filename, next);
+    console.log(
+      `${filename}: ${next.length - current.length} to add, ${entries.length - (next.length - current.length)} identical skipped`
+    );
+  }
+
+  // Resolve dependencies against the complete proposed transaction, independent
+  // of the order of files in the staged payload. Only new entities need material files.
+  for (const { filename, entry } of insertedEntities) {
+    const errors = materialReferenceErrors(entry, filename, (materialFile) => {
+      const records = changes.get(materialFile) || read(materialFile);
+      const idErrors = databaseRecordErrors(records, materialFile);
+      if (idErrors.length) throw new Error(idErrors.join('\n'));
+      return records;
+    });
+    if (errors.length) throw new Error(errors.join('\n'));
+  }
+
+  const hasMappings = MAPPING_CATEGORIES.some(
+    (category) =>
+      Object.keys(stagedMappings[category]).length ||
+      stagedData[`${category}.json`]?.length
+  );
+  if (!hasMappings) return;
+  const currentMap = read('hoyolabMap.json');
+  const travelers = read('traveler.json');
+  checkRecords(read('characters.json'), 'characters.json');
+  checkRecords(read('weapons.json'), 'weapons.json');
+  const characters = changes.get('characters.json') || read('characters.json');
+  const weapons = changes.get('weapons.json') || read('weapons.json');
+  const baseline = auditHoyolabMappings({
+    characters: read('characters.json'),
+    weapons: read('weapons.json'),
+    travelers,
+    mappings: currentMap,
+  });
+  if (baseline.errors.length) throw new Error(baseline.errors.join('\n'));
+  const nextMap = {
+    ...currentMap,
+    characters: { ...currentMap.characters },
+    weapons: { ...currentMap.weapons },
+  };
+  for (const category of MAPPING_CATEGORIES) {
+    const records = category === 'characters' ? characters : weapons;
+    const ids = new Set(records.map((entry) => entry.id));
+    for (const entry of stagedData[`${category}.json`] || []) {
+      if (!Object.values(stagedMappings[category]).includes(entry.id))
+        throw new Error(`${category}: missing staged mapping for ${entry.id}`);
+    }
+    let added = 0;
+    for (const [numericId, target] of Object.entries(
+      stagedMappings[category]
+    )) {
+      if (!ids.has(target))
+        throw new Error(`${category}: mapping target ${target} does not exist`);
+      const otherCategory =
+        category === 'characters' ? 'weapons' : 'characters';
+      const error = mappingConflict(
+        category,
+        nextMap[category],
+        normalizeHoyolabId(numericId),
+        target,
+        nextMap[otherCategory]
+      );
+      if (error || normalizeHoyolabId(numericId) !== numericId)
+        throw new Error(error || `Invalid ID ${numericId}`);
+      if (!Object.hasOwn(nextMap[category], numericId)) added++;
+      nextMap[category][numericId] = target;
+    }
+    nextMap[category] = Object.fromEntries(
+      Object.entries(nextMap[category]).sort(
+        ([a], [b]) => Number(a) - Number(b)
+      )
+    );
+    console.log(`${category} mappings: ${added} to add`);
+  }
+  const audit = auditHoyolabMappings({
+    characters,
+    weapons,
+    travelers,
+    mappings: nextMap,
+  });
+  if (audit.errors.length) throw new Error(audit.errors.join('\n'));
+  for (const category of MAPPING_CATEGORIES) {
+    const missing = audit.categories[category].missing;
+    if (missing.length)
+      console.warn(
+        `${category}: still missing mappings for ${missing.join(', ')}`
+      );
+  }
+  prepare('hoyolabMap.json', nextMap);
+}
+
+function replaceFiles() {
+  const transaction = randomUUID();
+  const prepared = [];
+  const replaced = [];
+  const recoveryFailures = new Set();
+  try {
+    for (const [filename, data] of changes) {
+      const target = path.join(dataDir, filename);
+      const backup = `${target}.${transaction}.bak`;
+      const temp = `${target}.${transaction}.tmp`;
+      const original = readFiles.get(filename).raw;
+      if (fs.readFileSync(target, 'utf8') !== original)
+        throw new Error(`${filename}: changed during validation; retry`);
+      prepared.push({ target, backup, temp });
+      fs.copyFileSync(target, backup, fs.constants.COPYFILE_EXCL);
+      fs.writeFileSync(temp, JSON.stringify(data, null, 2) + '\n', {
+        flag: 'wx',
+        mode: fs.statSync(target).mode,
+      });
+    }
+    for (const file of prepared) {
+      fs.renameSync(file.temp, file.target);
+      replaced.push(file);
+    }
+  } catch (error) {
+    for (const file of replaced.reverse()) {
+      try {
+        fs.renameSync(file.backup, file.target);
+      } catch (recoveryError) {
+        recoveryFailures.add(file.backup);
+        console.error(
+          `Recovery failed for ${file.target}: ${recoveryError.message}. Original retained at ${file.backup}`
+        );
+      }
+    }
+    throw error;
+  } finally {
+    for (const { temp, backup } of prepared) {
+      for (const file of [temp, backup]) {
+        if (recoveryFailures.has(file)) continue;
+        try {
+          fs.rmSync(file, { force: true });
+        } catch (error) {
+          console.warn(`Could not remove ${file}: ${error.message}`);
+        }
+      }
+    }
+  }
+}
+
+let lock;
+try {
+  lock = fs.openSync(lockPath, 'wx');
+  planUpdates();
+  replaceFiles();
+  console.log(`Database update complete: ${changes.size} file(s) changed.`);
+} catch (error) {
+  console.error(`Database update failed: ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  if (lock !== undefined) {
+    fs.closeSync(lock);
+    fs.rmSync(lockPath, { force: true });
+  }
+}

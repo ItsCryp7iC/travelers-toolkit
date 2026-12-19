@@ -14,8 +14,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:run",
-    "changelog:generate": "node scripts/generate_changelog.cjs"
+    "check": "npm run validate:hoyolab && npm run typecheck && npm run lint && npm run format:check && npm run test:run",
+    "changelog:generate": "node scripts/generate_changelog.cjs",
+    "validate:hoyolab": "node scripts/validate-hoyolab.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

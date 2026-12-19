@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
@@ -31,13 +31,21 @@ const WEAPONS_PATH = path.resolve('src/data/weapons.json');
 const CHARACTERS_PATH = path.resolve('src/data/characters.json');
 const TRAVELER_PATH = path.resolve('src/data/traveler.json');
 const SOURCE_DIR = path.resolve(
-  'C:/Users/Cryptic/.gemini/antigravity/brain/83029ac3-ae6f-49dd-bc83-f3de1dee8eb1/scratch/genshin-builds',
+  'C:/Users/Cryptic/.gemini/antigravity/brain/83029ac3-ae6f-49dd-bc83-f3de1dee8eb1/scratch/genshin-builds'
 );
 
 describe(
   'Character Builds Importer & Normalization Engine (CB2A)',
   { timeout: 60_000 },
   () => {
+    const canonicalPaths = [CHARACTERS_PATH, TRAVELER_PATH, WEAPONS_PATH];
+    const originalCanonicalContent = new Map();
+    beforeAll(() => {
+      for (const filename of canonicalPaths) {
+        originalCanonicalContent.set(filename, fs.readFileSync(filename));
+      }
+    });
+
     // Mock dictionaries for fast unit testing of pure functions
     const mockDictionaries = {
       characters: {
@@ -122,7 +130,7 @@ describe(
 
       it('escapes raw HTML entities accurately', () => {
         expect(escapeHtml('<script>alert("XSS")</script>')).toBe(
-          '&lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;',
+          '&lt;script&gt;alert(&quot;XSS&quot;)&lt;/script&gt;'
         );
         expect(escapeHtml("Tom & 'Jerry'")).toBe('Tom &amp; &#39;Jerry&#39;');
       });
@@ -134,57 +142,59 @@ describe(
       });
 
       it('resolves category tokens from respective dictionaries', () => {
-        expect(parseInlineTokens('[[character:furina]]', mockDictionaries)).toBe(
-          'Furina',
-        );
         expect(
-          parseInlineTokens('[[weapon:staff-of-homa]]', mockDictionaries),
+          parseInlineTokens('[[character:furina]]', mockDictionaries)
+        ).toBe('Furina');
+        expect(
+          parseInlineTokens('[[weapon:staff-of-homa]]', mockDictionaries)
         ).toBe('Staff of Homa');
         expect(parseInlineTokens('[[stat:er]]', mockDictionaries)).toBe(
-          'Energy Recharge',
+          'Energy Recharge'
         );
         expect(parseInlineTokens('[[element:pyro]]', mockDictionaries)).toBe(
-          'Pyro',
+          'Pyro'
         );
         expect(parseInlineTokens('[[ability:burst]]', mockDictionaries)).toBe(
-          'Elemental Burst',
+          'Elemental Burst'
         );
       });
 
       it('resolves weapon and set aliases inside tokens', () => {
         expect(parseInlineTokens('[[weapon:homa]]', mockDictionaries)).toBe(
-          'Staff of Homa',
+          'Staff of Homa'
         );
         expect(parseInlineTokens('[[set:vv]]', mockDictionaries)).toBe(
-          'Viridescent Venerer',
+          'Viridescent Venerer'
         );
       });
 
       it('recovers from misspelled token categories', () => {
         expect(parseInlineTokens('[[abillity:burst]]', mockDictionaries)).toBe(
-          'Elemental Burst',
+          'Elemental Burst'
         );
         expect(parseInlineTokens('[[elemento:pyro]]', mockDictionaries)).toBe(
-          'Pyro',
+          'Pyro'
         );
         expect(
-          parseInlineTokens('[[personaggio:furina]]', mockDictionaries),
+          parseInlineTokens('[[personaggio:furina]]', mockDictionaries)
         ).toBe('Furina');
       });
 
       it('resolves case-insensitive element tokens like Vaporize', () => {
-        expect(parseInlineTokens('[[element:Vaporize]]', mockDictionaries)).toBe(
-          'Vaporize',
-        );
+        expect(
+          parseInlineTokens('[[element:Vaporize]]', mockDictionaries)
+        ).toBe('Vaporize');
       });
 
       it('performs cascading lookup for untagged tokens', () => {
-        expect(parseInlineTokens('[[furina]]', mockDictionaries)).toBe('Furina');
+        expect(parseInlineTokens('[[furina]]', mockDictionaries)).toBe(
+          'Furina'
+        );
         expect(parseInlineTokens('[[staff-of-homa]]', mockDictionaries)).toBe(
-          'Staff of Homa',
+          'Staff of Homa'
         );
         expect(parseInlineTokens('[[er]]', mockDictionaries)).toBe(
-          'Energy Recharge',
+          'Energy Recharge'
         );
       });
 
@@ -192,7 +202,7 @@ describe(
         const input = 'Rotation: {rot:E C Q} then repeat';
         const output = renderRotationBadges(input);
         expect(output).toBe(
-          'Rotation: <span class="tt-rotation-badge" data-rotation="E C Q">E C Q</span> then repeat',
+          'Rotation: <span class="tt-rotation-badge" data-rotation="E C Q">E C Q</span> then repeat'
         );
       });
     });
@@ -206,7 +216,7 @@ describe(
         expect(output).toContain('<em>italic text</em>');
         expect(output).toContain('<code>code snippet</code>');
         expect(output).toContain(
-          '<a href="https://example.com/guide" target="_blank" rel="noopener noreferrer">Docs Link</a>',
+          '<a href="https://example.com/guide" target="_blank" rel="noopener noreferrer">Docs Link</a>'
         );
         expect(output).toContain('<p>');
       });
@@ -263,7 +273,8 @@ describe(
       });
 
       it('safely escapes custom token labels containing markup', () => {
-        const hostileToken = '[[weapon:staff-of-homa|<script>alert(1)</script>]]';
+        const hostileToken =
+          '[[weapon:staff-of-homa|<script>alert(1)</script>]]';
         const out = markdownToSafeHtml(hostileToken, mockDictionaries);
         expect(out).not.toContain('<script>');
         expect(out).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
@@ -292,7 +303,7 @@ describe(
           { name: 'staff-of-homa', refinement: '5' },
           'polearm',
           mockDictionaries,
-          mockWeaponMap,
+          mockWeaponMap
         );
         expect(weapon.sourceWeaponId).toBe('staff-of-homa');
         expect(weapon.toolkitWeaponId).toBe('StaffOfHoma');
@@ -307,7 +318,7 @@ describe(
           'exaiphanes-blade',
           'sword',
           mockDictionaries,
-          mockWeaponMap,
+          mockWeaponMap
         );
         expect(weapon.sourceWeaponId).toBe('exaiphanes-blade');
         expect(weapon.toolkitWeaponId).toBeNull();
@@ -321,7 +332,7 @@ describe(
           { name: 'atk-set', pieces: 2 },
           mockDictionaries,
           mockPseudoSetMap,
-          {},
+          {}
         );
         expect(item.sourceSetId).toBe('atk-set');
         expect(item.isPseudoSet).toBe(true);
@@ -337,7 +348,7 @@ describe(
           { name: 'viridescent-venerer', pieces: 4 },
           mockDictionaries,
           mockPseudoSetMap,
-          {},
+          {}
         );
         expect(item.sourceSetId).toBe('viridescent-venerer');
         expect(item.isPseudoSet).toBe(false);
@@ -348,91 +359,97 @@ describe(
         expect(item.pieces).toBe(4);
       });
 
-      it('canonical weapons database contains exactly 252 weapons loaded without filtering', () => {
+      it('loads every canonical weapon into both unique identity indexes without filtering', () => {
         const canonical = JSON.parse(fs.readFileSync(WEAPONS_PATH, 'utf8'));
-        expect(canonical).toHaveLength(252);
+        const normalize = (value) =>
+          String(value)
+            .toLowerCase()
+            .replace(/[^a-z0-9]/g, '');
         const { byId, byName } = loadCanonicalWeapons(WEAPONS_PATH);
-        expect(byId.size).toBe(252);
-        expect(byName.size).toBe(252);
+        expect(byId.size).toBe(canonical.length);
+        expect(byName.size).toBe(canonical.length);
+        for (const weapon of canonical) {
+          expect(weapon.id).toBeTruthy();
+          expect(weapon.name).toBeTruthy();
+          expect(byId.get(normalize(weapon.id))).toBe(weapon.id);
+          expect(byName.get(normalize(weapon.name))).toBe(weapon.id);
+        }
       });
     });
 
     describe('4. Exaiphanes Blade Automatic Resolution & Fingerprint Regression Test', () => {
       it('executes full Exaiphanes Blade regression lifecycle', () => {
-        // Step 1: Base state with canonical weapons.json
-        const canonicalWeaponsBase = loadCanonicalWeapons(WEAPONS_PATH);
-        const mappings = loadProjectMappings(MAPPINGS_DIR);
-
-        // Step 2: Confirm Exaiphanes Blade has toolkitWeaponId: null
-        const baseWeapon = resolveWeaponItem(
-          'exaiphanes-blade',
-          'sword',
-          mockDictionaries,
-          mappings.weaponMap,
-          canonicalWeaponsBase,
-        );
-        expect(baseWeapon.sourceWeaponId).toBe('exaiphanes-blade');
-        expect(baseWeapon.toolkitWeaponId).toBeNull();
-        expect(baseWeapon.isToolkitItem).toBe(false);
-
-        const baseFingerprint = computeCatalogFingerprint({
-          mappingsDir: MAPPINGS_DIR,
-          weaponsFile: WEAPONS_PATH,
-        });
-
-        // Step 3: Create temporary copy of canonical weapon data with Exaiphanes Blade
         const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tt-test-'));
-        const tempWeaponsFile = path.join(tempDir, 'weapons.json');
-        const canonicalWeaponsData = JSON.parse(
-          fs.readFileSync(WEAPONS_PATH, 'utf8'),
+        const baseWeaponsFile = path.join(tempDir, 'base-weapons.json');
+        const augmentedWeaponsFile = path.join(
+          tempDir,
+          'augmented-weapons.json'
         );
-        const augmentedWeaponsData = [
-          ...canonicalWeaponsData,
-          {
-            id: 'ExaiphanesBlade',
-            name: 'Exaiphanes Blade',
-            rarity: '★★★★★',
-            weapon_type: 'Sword',
-          },
-        ];
-        fs.writeFileSync(
-          tempWeaponsFile,
-          JSON.stringify(augmentedWeaponsData, null, 2),
-          'utf8',
-        );
+        const originalWeapons = fs.readFileSync(WEAPONS_PATH);
+        try {
+          // Model the historical pre-addition state in an isolated fixture even if
+          // Exaiphanes Blade becomes part of a future canonical patch.
+          const normalize = (value) =>
+            String(value)
+              .toLowerCase()
+              .replace(/[^a-z0-9]/g, '');
+          const baseline = JSON.parse(originalWeapons.toString('utf8')).filter(
+            (weapon) =>
+              normalize(weapon.id) !== 'exaiphanesblade' &&
+              normalize(weapon.name) !== 'exaiphanesblade'
+          );
+          const mappings = loadProjectMappings(MAPPINGS_DIR);
+          expect(mappings.weaponMap['exaiphanes-blade']).toBeNull();
+          fs.writeFileSync(baseWeaponsFile, JSON.stringify(baseline, null, 2));
 
-        // Step 4 & 5: Rebuild / recompute fingerprint; verify it changes
-        const augmentedFingerprint = computeCatalogFingerprint({
-          mappingsDir: MAPPINGS_DIR,
-          weaponsFile: tempWeaponsFile,
-        });
-        expect(augmentedFingerprint).not.toBe(baseFingerprint);
+          const baseWeapon = resolveWeaponItem(
+            'exaiphanes-blade',
+            'sword',
+            mockDictionaries,
+            mappings.weaponMap,
+            loadCanonicalWeapons(baseWeaponsFile)
+          );
+          expect(baseWeapon.sourceWeaponId).toBe('exaiphanes-blade');
+          expect(baseWeapon.toolkitWeaponId).toBeNull();
+          expect(baseWeapon.isToolkitItem).toBe(false);
+          const baseFingerprint = computeCatalogFingerprint({
+            mappingsDir: MAPPINGS_DIR,
+            weaponsFile: baseWeaponsFile,
+          });
 
-        // Step 6: Verify Exaiphanes Blade resolves automatically without editing weaponMap.json
-        const augmentedCanonicalWeapons =
-          loadCanonicalWeapons(tempWeaponsFile);
-        const resolvedWeapon = resolveWeaponItem(
-          'exaiphanes-blade',
-          'sword',
-          mockDictionaries,
-          mappings.weaponMap,
-          augmentedCanonicalWeapons,
-        );
-        expect(resolvedWeapon.sourceWeaponId).toBe('exaiphanes-blade');
-        expect(resolvedWeapon.toolkitWeaponId).toBe('ExaiphanesBlade');
-        expect(resolvedWeapon.isToolkitItem).toBe(true);
-
-        // Step 7: Confirm real Toolkit weapon database remains unmodified
-        const unmodifiedWeapons = JSON.parse(
-          fs.readFileSync(WEAPONS_PATH, 'utf8'),
-        );
-        expect(unmodifiedWeapons).toHaveLength(252);
-        expect(
-          unmodifiedWeapons.some((w) => w.id === 'ExaiphanesBlade'),
-        ).toBe(false);
-
-        // Cleanup temp directory
-        fs.rmSync(tempDir, { recursive: true, force: true });
+          const augmented = [
+            ...baseline,
+            {
+              id: 'ExaiphanesBlade',
+              name: 'Exaiphanes Blade',
+              rarity: '?????',
+              weapon_type: 'Sword',
+            },
+          ];
+          fs.writeFileSync(
+            augmentedWeaponsFile,
+            JSON.stringify(augmented, null, 2)
+          );
+          expect(
+            computeCatalogFingerprint({
+              mappingsDir: MAPPINGS_DIR,
+              weaponsFile: augmentedWeaponsFile,
+            })
+          ).not.toBe(baseFingerprint);
+          const resolvedWeapon = resolveWeaponItem(
+            'exaiphanes-blade',
+            'sword',
+            mockDictionaries,
+            mappings.weaponMap,
+            loadCanonicalWeapons(augmentedWeaponsFile)
+          );
+          expect(resolvedWeapon.sourceWeaponId).toBe('exaiphanes-blade');
+          expect(resolvedWeapon.toolkitWeaponId).toBe('ExaiphanesBlade');
+          expect(resolvedWeapon.isToolkitItem).toBe(true);
+          expect(fs.readFileSync(WEAPONS_PATH)).toEqual(originalWeapons);
+        } finally {
+          fs.rmSync(tempDir, { recursive: true, force: true });
+        }
       }, 30_000);
     });
 
@@ -443,16 +460,18 @@ describe(
 
       it('rejects invalid or missing source directories', () => {
         expect(() =>
-          verifySourceIntegrity('C:/non-existent-directory-path'),
+          verifySourceIntegrity('C:/non-existent-directory-path')
         ).toThrow(/Source checkout directory not found/);
       });
 
       it('rejects source checkouts missing required core element directories', () => {
-        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tt-source-test-'));
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-source-test-')
+        );
         // Incomplete structure
         fs.mkdirSync(path.join(tempDir, 'src', 'content'), { recursive: true });
         expect(() => verifySourceIntegrity(tempDir)).toThrow(
-          /Required upstream source file or directory missing/,
+          /Required upstream source file or directory missing/
         );
         fs.rmSync(tempDir, { recursive: true, force: true });
       }, 30_000);
@@ -460,14 +479,16 @@ describe(
       it('rejects --source-commit that disagrees with actual Git repository HEAD', () => {
         const wrongSha = '1111111111111111111111111111111111111111';
         expect(() => getSourceCommitSha(SOURCE_DIR, wrongSha)).toThrow(
-          /Source commit mismatch: declared --source-commit is "1111111111111111111111111111111111111111", but actual Git repository HEAD is/,
+          /Source commit mismatch: declared --source-commit is "1111111111111111111111111111111111111111", but actual Git repository HEAD is/
         );
       });
     });
 
     describe('6. Atomic Publishing, Staging & Failure Recovery', () => {
       it('never overwrites existing catalog when validation fails', async () => {
-        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tt-atomic-test-'));
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-atomic-test-')
+        );
         const testOutputFile = path.join(tempDir, 'builds.json');
         const originalContent = '{"preserved": true}';
         fs.writeFileSync(testOutputFile, originalContent, 'utf8');
@@ -478,7 +499,7 @@ describe(
             sourceDir: 'C:/non-existent-source',
             outputFile: testOutputFile,
             force: true,
-          }),
+          })
         ).rejects.toThrow();
 
         // Confirm existing file preserved byte-for-byte
@@ -491,67 +512,61 @@ describe(
         fs.rmSync(tempDir, { recursive: true, force: true });
       }, 30_000);
 
-      it(
-        'respects --validate-only without creating or modifying the output file',
-        async () => {
-          const tempDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'tt-valonly-test-'),
-          );
-          const testOutputFile = path.join(tempDir, 'builds.json');
+      it('respects --validate-only without creating or modifying the output file', async () => {
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-valonly-test-')
+        );
+        const testOutputFile = path.join(tempDir, 'builds.json');
 
-          const result = await runImporter({
-            sourceDir: SOURCE_DIR,
-            outputFile: testOutputFile,
-            validateOnly: true,
-            force: true,
+        const result = await runImporter({
+          sourceDir: SOURCE_DIR,
+          outputFile: testOutputFile,
+          validateOnly: true,
+          force: true,
+        });
+
+        expect(result.upToDate).toBe(false);
+        expect(fs.existsSync(testOutputFile)).toBe(false);
+
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }, 30_000);
+
+      it('preserves existing catalog byte-for-byte when atomic replacement fails', async () => {
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-atomic-fail-test-')
+        );
+        const testOutputFile = path.join(tempDir, 'builds.json');
+        const originalContent = '{"existingCatalog": true, "version": 1}\n';
+        fs.writeFileSync(testOutputFile, originalContent, 'utf8');
+
+        // Mock fs.renameSync to simulate an atomic replacement failure (e.g. locked file / EBUSY)
+        const renameSpy = vi
+          .spyOn(fs, 'renameSync')
+          .mockImplementationOnce(() => {
+            throw new Error('EBUSY: resource busy or locked');
           });
 
-          expect(result.upToDate).toBe(false);
-          expect(fs.existsSync(testOutputFile)).toBe(false);
+        await expect(
+          runImporter({
+            sourceDir: SOURCE_DIR,
+            outputFile: testOutputFile,
+            force: true,
+          })
+        ).rejects.toThrow(/Failed to atomically replace destination file/);
 
-          fs.rmSync(tempDir, { recursive: true, force: true });
-        },
-        30_000,
-      );
+        // Verify spy was called and restore original
+        expect(renameSpy).toHaveBeenCalled();
+        renameSpy.mockRestore();
 
-      it(
-        'preserves existing catalog byte-for-byte when atomic replacement fails',
-        async () => {
-          const tempDir = fs.mkdtempSync(
-            path.join(os.tmpdir(), 'tt-atomic-fail-test-'),
-          );
-          const testOutputFile = path.join(tempDir, 'builds.json');
-          const originalContent = '{"existingCatalog": true, "version": 1}\n';
-          fs.writeFileSync(testOutputFile, originalContent, 'utf8');
+        // Confirm existing destination file remains 100% preserved byte-for-byte
+        expect(fs.readFileSync(testOutputFile, 'utf8')).toBe(originalContent);
 
-          // Mock fs.renameSync to simulate an atomic replacement failure (e.g. locked file / EBUSY)
-          const renameSpy = vi
-            .spyOn(fs, 'renameSync')
-            .mockImplementationOnce(() => {
-              throw new Error('EBUSY: resource busy or locked');
-            });
+        // Confirm temporary staging file was cleaned up by best-effort cleanup
+        const remainingFiles = fs.readdirSync(tempDir);
+        expect(remainingFiles).toEqual(['builds.json']);
 
-          await expect(
-            runImporter({
-              sourceDir: SOURCE_DIR,
-              outputFile: testOutputFile,
-              force: true,
-            }),
-          ).rejects.toThrow(/Failed to atomically replace destination file/);
-
-          // Verify spy was called and restore original
-          expect(renameSpy).toHaveBeenCalled();
-          renameSpy.mockRestore();
-
-          // Confirm existing destination file remains 100% preserved byte-for-byte
-          expect(fs.readFileSync(testOutputFile, 'utf8')).toBe(originalContent);
-
-          // Confirm temporary staging file was cleaned up by best-effort cleanup
-          const remainingFiles = fs.readdirSync(tempDir);
-          expect(remainingFiles).toEqual(['builds.json']);
-
-          fs.rmSync(tempDir, { recursive: true, force: true });
-        }, 30_000);
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }, 30_000);
     });
 
     describe('7. Mapping Tables & Fingerprints', () => {
@@ -571,7 +586,9 @@ describe(
         const baseFingerprint = computeCatalogFingerprint({
           mappingsDir: MAPPINGS_DIR,
         });
-        const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'tt-script-test-'));
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-script-test-')
+        );
         const tempScript = path.join(tempDir, 'dummy-normalizer.mjs');
         fs.writeFileSync(tempScript, '// Modified normalizer code\n', 'utf8');
 
@@ -605,7 +622,9 @@ describe(
       it('mapping tables contain expected counts and valid JSON structures', () => {
         const mappings = loadProjectMappings(MAPPINGS_DIR);
         expect(Object.keys(mappings.characterMap)).toHaveLength(129);
-        expect(Object.keys(mappings.weaponMap).length).toBeGreaterThanOrEqual(253);
+        expect(Object.keys(mappings.weaponMap).length).toBeGreaterThanOrEqual(
+          253
+        );
         expect(Object.keys(mappings.pseudoSetMap)).toHaveLength(14);
         expect(mappings.weaponMap['exaiphanes-blade']).toBeNull();
       });
@@ -620,7 +639,7 @@ describe(
         expect(catalog.licenseNotice).toBe(LICENSE_NOTICE);
         expect(catalog.sourceAttribution).toBe(SOURCE_ATTRIBUTION_URL);
         expect(catalog.sourceCommitSha).toBe(
-          'be542cba19de28f31e4a352f8711ffaff9d2c838',
+          'be542cba19de28f31e4a352f8711ffaff9d2c838'
         );
         expect(catalog.mappingFingerprint).toHaveLength(64);
         expect(new Date(catalog.generatedAt).getTime()).not.toBeNaN();
@@ -634,7 +653,7 @@ describe(
         expect(catalog.characters).toHaveLength(129);
         const totalRoles = catalog.characters.reduce(
           (sum, c) => sum + c.roles.length,
-          0,
+          0
         );
         expect(totalRoles).toBe(184);
       });
@@ -654,19 +673,19 @@ describe(
           validateCatalogSchema(syntheticCatalog, {
             minCharacters: 50,
             minRoles: 50,
-          }),
+          })
         ).toBe(true);
 
         // 2. Fails if character count drops below minimum sanity threshold
         expect(() =>
-          validateCatalogSchema(syntheticCatalog, { minCharacters: 120 }),
+          validateCatalogSchema(syntheticCatalog, { minCharacters: 120 })
         ).toThrow(
-          /Sanity guard failure: character count \(110\) is below minimum threshold \(120\)/,
+          /Sanity guard failure: character count \(110\) is below minimum threshold \(120\)/
         );
 
         // 3. Fails if duplicate role IDs within a character
         const duplicateRoleChar = JSON.parse(
-          JSON.stringify(catalog.characters[0]),
+          JSON.stringify(catalog.characters[0])
         );
         duplicateRoleChar.roles.push(duplicateRoleChar.roles[0]);
         const badCatalog = {
@@ -677,7 +696,7 @@ describe(
           ],
         };
         expect(() => validateCatalogSchema(badCatalog)).toThrow(
-          /Duplicate roleId/,
+          /Duplicate roleId/
         );
       });
 
@@ -699,9 +718,11 @@ describe(
         };
 
         expect(() =>
-          validateCatalogSchema(reducedCatalog, { previousCatalog: prevCatalog }),
+          validateCatalogSchema(reducedCatalog, {
+            previousCatalog: prevCatalog,
+          })
         ).toThrow(
-          /Unusual catalog reduction: character count dropped from 129 to 100/,
+          /Unusual catalog reduction: character count dropped from 129 to 100/
         );
 
         // Multiple removed characters (> 5) even if total drop is <= 10%
@@ -725,17 +746,17 @@ describe(
         expect(() =>
           validateCatalogSchema(catalogWithReplacements, {
             previousCatalog: prevCatalog,
-          }),
+          })
         ).toThrow(/Detected 6 removed characters in upstream update/);
       });
 
       it('every character contains verified canonical guideUrl and sourceUrl, and each role contains ?build={roleSlug}', () => {
         for (const char of catalog.characters) {
           expect(char.guideUrl).toMatch(
-            /^https:\/\/genshin-impact-helper-team\.github\.io\/genshin-builds\/en\/[a-z0-9-]+$/,
+            /^https:\/\/genshin-impact-helper-team\.github\.io\/genshin-builds\/en\/[a-z0-9-]+$/
           );
           expect(char.sourceUrl).toMatch(
-            /^https:\/\/github\.com\/Genshin-Impact-Helper-Team\/genshin-builds\/tree\/[0-9a-f]{40}\/src\/content\//,
+            /^https:\/\/github\.com\/Genshin-Impact-Helper-Team\/genshin-builds\/tree\/[0-9a-f]{40}\/src\/content\//
           );
           for (const role of char.roles) {
             expect(role.guideUrl).toBe(`${char.guideUrl}?build=${role.roleId}`);
@@ -747,7 +768,7 @@ describe(
         const lisa = catalog.characters.find((c) => c.characterSlug === 'lisa');
         expect(lisa).toBeDefined();
         expect(lisa.guideUrl).toBe(
-          'https://genshin-impact-helper-team.github.io/genshin-builds/en/lisa',
+          'https://genshin-impact-helper-team.github.io/genshin-builds/en/lisa'
         );
         expect(lisa.roles.map((r) => r.guideUrl)).toEqual([
           'https://genshin-impact-helper-team.github.io/genshin-builds/en/lisa?build=aggravate-dps',
@@ -756,11 +777,11 @@ describe(
         ]);
 
         const raiden = catalog.characters.find(
-          (c) => c.characterSlug === 'shogun-raiden',
+          (c) => c.characterSlug === 'shogun-raiden'
         );
         expect(raiden).toBeDefined();
         expect(raiden.guideUrl).toBe(
-          'https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden',
+          'https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden'
         );
         expect(raiden.roles.map((r) => r.guideUrl)).toEqual([
           'https://genshin-impact-helper-team.github.io/genshin-builds/en/shogun-raiden?build=dps-energy-support',
@@ -768,22 +789,22 @@ describe(
         ]);
 
         const anemoTraveler = catalog.characters.find(
-          (c) => c.characterSlug === 'anemo-traveler',
+          (c) => c.characterSlug === 'anemo-traveler'
         );
         expect(anemoTraveler).toBeDefined();
         expect(anemoTraveler.guideUrl).toBe(
-          'https://genshin-impact-helper-team.github.io/genshin-builds/en/anemo-traveler',
+          'https://genshin-impact-helper-team.github.io/genshin-builds/en/anemo-traveler'
         );
         expect(anemoTraveler.roles.map((r) => r.guideUrl)).toEqual([
           'https://genshin-impact-helper-team.github.io/genshin-builds/en/anemo-traveler?build=anemo-quickswap-support',
         ]);
 
         const cryoTraveler = catalog.characters.find(
-          (c) => c.characterSlug === 'cryo-traveler',
+          (c) => c.characterSlug === 'cryo-traveler'
         );
         expect(cryoTraveler).toBeDefined();
         expect(cryoTraveler.guideUrl).toBe(
-          'https://genshin-impact-helper-team.github.io/genshin-builds/en/cryo-traveler',
+          'https://genshin-impact-helper-team.github.io/genshin-builds/en/cryo-traveler'
         );
         expect(cryoTraveler.roles.map((r) => r.guideUrl)).toEqual([
           'https://genshin-impact-helper-team.github.io/genshin-builds/en/cryo-traveler?build=stellar-glimmer-dps',
@@ -803,7 +824,7 @@ describe(
 
       it('contains all 7 Traveler elements mapped cleanly', () => {
         const travelers = catalog.characters.filter((c) =>
-          c.characterId.startsWith('Traveler'),
+          c.characterId.startsWith('Traveler')
         );
         expect(travelers).toHaveLength(7);
         const expectedIds = [
@@ -825,15 +846,17 @@ describe(
 
       it('preserves multiple best builds across 23 characters', () => {
         const multiBest = catalog.characters.filter(
-          (c) => c.roles.filter((r) => r.isBest).length > 1,
+          (c) => c.roles.filter((r) => r.isBest).length > 1
         );
         expect(multiBest).toHaveLength(23);
       });
 
       it('preserves exaiphanes-blade as an unmapped weapon without synthetic entity in weapons.json', () => {
-        const toolkitWeapons = JSON.parse(fs.readFileSync(WEAPONS_PATH, 'utf8'));
+        const toolkitWeapons = JSON.parse(
+          fs.readFileSync(WEAPONS_PATH, 'utf8')
+        );
         const hasSynthetic = toolkitWeapons.some(
-          (w) => w.id === 'ExaiphanesBlade' || w.id === 'exaiphanes-blade',
+          (w) => w.id === 'ExaiphanesBlade' || w.id === 'exaiphanes-blade'
         );
         expect(hasSynthetic).toBe(false);
 
@@ -857,7 +880,9 @@ describe(
       });
 
       it('ensures every mapped weapon corresponds to an existing Toolkit weapon ID', () => {
-        const toolkitWeapons = JSON.parse(fs.readFileSync(WEAPONS_PATH, 'utf8'));
+        const toolkitWeapons = JSON.parse(
+          fs.readFileSync(WEAPONS_PATH, 'utf8')
+        );
         const toolkitWeaponIds = new Set(toolkitWeapons.map((w) => w.id));
 
         for (const char of catalog.characters) {
@@ -881,7 +906,7 @@ describe(
               creditCount++;
               expect(credit.link.startsWith('https://')).toBe(true);
               expect(['global', 'weapon', 'artifact', 'talent']).toContain(
-                credit.category,
+                credit.category
               );
             }
           }
@@ -889,14 +914,31 @@ describe(
         expect(creditCount).toBe(102);
       });
 
-      it('ensures canonical game datasets remain completely unmodified', () => {
-        const chars = JSON.parse(fs.readFileSync(CHARACTERS_PATH, 'utf8'));
-        const traveler = JSON.parse(fs.readFileSync(TRAVELER_PATH, 'utf8'));
-        const weapons = JSON.parse(fs.readFileSync(WEAPONS_PATH, 'utf8'));
-
-        expect(chars).toHaveLength(122);
-        expect(traveler).toHaveLength(7);
-        expect(weapons).toHaveLength(252);
-      });
+      it('ensures canonical game datasets remain completely unmodified by importer operations', async () => {
+        const tempDir = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'tt-canonical-readonly-')
+        );
+        const outputFile = path.join(tempDir, 'builds.json');
+        try {
+          // A real successful import covers the full write path, while a temporary
+          // destination protects the pinned production catalog.
+          const result = await runImporter({
+            sourceDir: SOURCE_DIR,
+            outputFile,
+            force: true,
+          });
+          expect(result.upToDate).toBe(false);
+          expect(fs.existsSync(outputFile)).toBe(true);
+          for (const filename of canonicalPaths) {
+            expect(
+              fs.readFileSync(filename),
+              `Importer changed ${path.basename(filename)}`
+            ).toEqual(originalCanonicalContent.get(filename));
+          }
+        } finally {
+          fs.rmSync(tempDir, { recursive: true, force: true });
+        }
+      }, 30_000);
     });
-  });
+  }
+);

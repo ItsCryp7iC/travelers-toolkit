@@ -1,44 +1,36 @@
-export function generateNodeScript(stagedUpdates: Record<string, unknown[]>): string {
-  const stagedStr = JSON.stringify(stagedUpdates, null, 2);
+/// <reference types="vite/client" />
+import { collectStagedPayload } from './builderMappings';
+import integritySource from '../../utils/hoyolabIntegrity.js?raw';
+import runtimeSource from './updateDatabaseRuntime.txt?raw';
+
+export function generateNodeScript(
+  stagedUpdates: Record<string, unknown[]>
+): string {
+  const { stagedData, stagedMappings } = collectStagedPayload(stagedUpdates);
+  // Embed the shared standalone declarations so downloaded scripts need no repository imports.
   return `const fs = require('fs');
 const path = require('path');
 
-// Auto-generated payload
-const stagedData = ${stagedStr};
+const stagedData = ${JSON.stringify(stagedData, null, 2)};
+const stagedMappings = ${JSON.stringify(stagedMappings, null, 2)};
 
-Object.keys(stagedData).forEach(filename => {
-  if (stagedData[filename].length === 0) return;
-  const filePath = path.join(__dirname, 'src', 'data', filename);
-  try {
-    const fileContent = fs.readFileSync(filePath, 'utf-8');
-    const currentData = JSON.parse(fileContent);
-    currentData.push(...stagedData[filename]);
-
-    if (currentData.length > 0) {
-      const hasReleaseOrder = currentData.some(item => 'release_order' in item);
-      const hasSortOrder = currentData.some(item => 'sortOrder' in item);
-
-      if (hasReleaseOrder) {
-        currentData.sort((a, b) => (parseFloat(a.release_order) || 99999) - (parseFloat(b.release_order) || 99999));
-      } else if (hasSortOrder) {
-        currentData.sort((a, b) => (parseFloat(a.sortOrder) || 99999) - (parseFloat(b.sortOrder) || 99999));
-      }
-    }
-
-    fs.writeFileSync(filePath, JSON.stringify(currentData, null, 2));
-    console.log(\`✅ Successfully updated \${filename}\`);
-  } catch (err) {
-    console.error(\`❌ Failed to update \${filename}:\`, err.message);
-  }
-});
-
-// --- AUTOMATED IMAGE DOWNLOADER ---
-// Logic moved to download_assets.cjs
-`;
+${integritySource.replace(/^export /gm, '')}
+${runtimeSource}`;
 }
 
-export function generateAssetScript(stagedUpdates: Record<string, unknown[]>): string {
-  const stagedStr = JSON.stringify(stagedUpdates, null, 2);
+export function generateAssetScript(
+  stagedUpdates: Record<string, unknown[]>
+): string {
+  const stagedStr = JSON.stringify(
+    stagedUpdates,
+    (key, value) => {
+      if (key === 'hoyolabId' || key === 'mappingOnly') return undefined;
+      if (Array.isArray(value))
+        return value.filter((item) => !item?.mappingOnly);
+      return value;
+    },
+    2
+  );
   return `const fs = require('fs');
 const path = require('path');
 

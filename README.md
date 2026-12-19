@@ -46,7 +46,7 @@ Traveler's Toolkit is a comprehensive, interactive progression planner and inven
 - **Custom Interactive Elements:** Rich dropdowns, directional swipe-navigation modals, and dynamic tooltips.
 
 ### 🛠️ Developer Tooling
-- **Database Builder:** Built-in Dev Mode for JSON data maintenance with dynamic material comboboxes.
+- **Database Builder:** Built-in Dev Mode for JSON data maintenance with dynamic material comboboxes and [HoYoLAB mapping maintenance](docs/hoyolab-mapping-maintenance.md).
 - **Background Staging:** Stage unsaved local storage changes with one-click clear and raw Node script export.
 
 ---

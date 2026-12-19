@@ -118,9 +118,13 @@
     "10000131": "Nicole",
     "10000132": "Prune",
     "10000133": "Sandrone",
+    "10000136": "Mitya",
+    "10000137": "Valeriy",
     "10000140": "Vodyanitsa",
     "10000143": "Vesna",
+    "10000147": "Danica",
     "10000148": "Alyosha",
+    "10000149": "Anastasya",
     "10000150": "Odette"
   },
   "weapons": {
@@ -216,6 +220,7 @@
     "12433": "MasterKey",
     "12435": "ForgedByTheGoldenMelody",
     "12436": "BladeOfAToneMent",
+    "12438": "BlazingLionfang",
     "12501": "SkywardPride",
     "12502": "WolfsGravestone",
     "12503": "SongOfBrokenPines",
@@ -227,6 +232,7 @@
     "12514": "AThousandBlazingSuns",
     "12515": "GestOfTheMightyWolf",
     "12516": "ATeaspoonOfTranscendence",
+    "12517": "TorrentsOfSpring",
     "13101": "BeginnersProtector",
     "13201": "IronPoint",
     "13301": "WhiteTassel",
@@ -325,6 +331,7 @@
     "14522": "NocturnesCurtainCall",
     "14523": "AngelosHeptades",
     "14524": "HymnOfTheMaelstrom",
+    "14525": "StarsealedEdict",
     "15101": "HuntersBow",
     "15201": "SeasonedHuntersBow",
     "15301": "RavenBow",
@@ -374,6 +381,7 @@
     "15513": "SilvershowerHeartstrings",
     "15514": "AstralVulturesCrimsonPlumage",
     "15515": "TheDaybreakChronicles",
-    "15516": "GoldenFrostboundOath"
+    "15516": "GoldenFrostboundOath",
+    "15517": "Silverdawn"
   }
 }
