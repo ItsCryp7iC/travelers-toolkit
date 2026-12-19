@@ -1,40 +1,24 @@
 # Third-Party Content & Editorial Recommendations Notice
 
-Traveler's Toolkit incorporates character build recommendations, stat priorities, weapon and artifact rankings, talent leveling recommendations, editorial gameplay notes, and theorycrafting credits provided by the **Genshin Impact Helper Team** community project ([Genshin-Impact-Helper-Team/genshin-builds](https://github.com/Genshin-Impact-Helper-Team/genshin-builds)).
+## 1. Character Builds and source attribution
+
+The Character Builds page displays community recommendations from the **[Genshin Impact Helper Team](https://github.com/Genshin-Impact-Helper-Team/genshin-builds)**. These include weapon and artifact rankings, stat and talent priorities, rotations, and gameplay notes.
+
+Traveler's Toolkit imports these recommendations into a static catalog. When you open Character Builds, the app loads the catalog without contacting the Helper Team’s repository. The page credits the Helper Team and links to the original guides.
 
 ---
 
-## 1. Permission & Authorization
+## 2. Copyright and reuse
 
-The Genshin Impact Helper Team has explicitly granted permission for Traveler's Toolkit to retrieve, normalize, cache, periodically synchronize, and display their community build recommendations with visible attribution.
+The [MIT License](LICENSE) covers the software in Traveler's Toolkit. Contributors retain copyright in the rankings, notes, and other editorial content in `src/data/builds.json`. The MIT License does not cover this material.
 
-In accordance with community best practices:
-- Direct client-side GitHub API and raw content requests are avoided entirely.
-- All recommendations are imported and normalized through offline tooling into static application datasets.
-- Original editorial notes, tips, and external calculation links are credited directly to their respective authors and the Helper Team.
+Before reusing or republishing the catalog, review the original project's guidelines, credit the Helper Team and individual contributors, and check the terms that apply to the material you want to use.
 
 ---
 
-## 2. Copyright & Licensing Separation
+## 3. Theorycrafting and calculation credits
 
-1. **Traveler's Toolkit Codebase:**
-   The source code and software implementation of Traveler's Toolkit (including React components, state management, calculation utilities, and build scripts) are licensed under the **MIT License**.
-
-2. **Third-Party Editorial Content:**
-   Character build recommendations, tier rankings, editorial guides, rotation notes, and theorycrafting summaries contained in `src/data/builds.json` are **Copyright © 2020–present Genshin Impact Helper Team contributors**.
-   - It is **not** licensed under the MIT License.
-   - Any redistribution, scraping, or separate publication of recommendation datasets must acknowledge the Helper Team as the original source and respect their community contribution guidelines.
-
----
-
-## 3. Theorycrafting Contributors & Calculation Credits
-
-Individual weapon and artifact rankings frequently incorporate calculation models, damage simulations, and spreadsheet analysis authored by community theorycrafters (including KeqingMains, individual character mains, and independent math contributors).
-
-Where upstream recommendations reference specific calculation models or spreadsheets:
-- The contributing author is preserved and acknowledged.
-- Outbound reference links to external documentation or calculators use strict HTTPS protocols.
-- Recommendations remain editorial guidance and do not imply endorsement of external platforms.
+Some recommendations draw on damage simulations, spreadsheets, and analysis by community theorycrafters. Where the source lists authors or links to calculations, Traveler's Toolkit preserves those credits and links so readers can review the assumptions behind a ranking.
 
 ---
 
@@ -42,4 +26,4 @@ Where upstream recommendations reference specific calculation models or spreadsh
 
 Genshin Impact is a registered trademark of Cognosphere PTE. LTD. / HoYoverse.
 Game assets, character names, weapon names, artifact names, and game content referenced in recommendations are the intellectual property and copyright of HoYoverse.
-Traveler's Toolkit is an unofficial, non-commercial, fan-made resource and is not affiliated with or endorsed by HoYoverse or Cognosphere.
+Traveler's Toolkit is an unofficial, non-commercial, fan-made resource and is not affiliated with or endorsed by the Genshin Impact Helper Team, HoYoverse, or Cognosphere.
