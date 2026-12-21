@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useEffect } from 'react';
 import { getPrimaryInventoryList } from '../utils/dataManager';
 import { getCharacterAvatar, getWeaponIcon, getMaterialIcon } from '../utils/assetHelper';
@@ -6,6 +7,7 @@ import { acquireBodyScrollLock } from '../utils/scrollLock';
 
 export default function GoodImportModal({ parsedData, onConfirm, onCancel }) {
   const [activeTab, setActiveTab] = useState('characters');
+  useAndroidBack(true, onCancel, 'confirmation');
   const [activeMatTab, setActiveMatTab] = useState('Currency & Exp');
   
   // State initialization

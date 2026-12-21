@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import useCraftingSessionStore from '../../store/useCraftingSessionStore';
@@ -35,6 +36,10 @@ export default function CraftingSessionDrawer({ liveInventory = {}, liveGrossReq
   const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
   const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   const [showApplyModal, setShowApplyModal] = useState(false);
+  useAndroidBack(isDrawerOpen, closeDrawer, 'drawer');
+  useAndroidBack(isDrawerOpen && showRecipePicker, () => setShowRecipePicker(false), 'popover');
+  useAndroidBack(isDrawerOpen && showDiscardConfirm, () => setShowDiscardConfirm(false), 'confirmation');
+  useAndroidBack(isDrawerOpen && showRestartConfirm, () => setShowRestartConfirm(false), 'confirmation');
 
   const drawerRef = useRef(null);
   const lastActiveSessionRef = useRef(session);

@@ -301,7 +301,7 @@ describe('Stage R6A Modals Responsive & Accessibility Suite', () => {
       // Verify all navigation and dismiss controls are in the DOM and accessible
       expect(document.querySelector('button[aria-label="Previous weapon"]')).toBeTruthy();
       expect(document.querySelector('button[aria-label="Next weapon"]')).toBeTruthy();
-      expect(document.querySelector('button[aria-label="Back to weapon selection"]')).toBeTruthy();
+      expect(document.querySelector('button[aria-label="Back to weapon selection"]')).toBeNull();
       expect(document.querySelector('button[aria-label="Close modal"]')).toBeTruthy();
 
       // Badges

@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/android-schema.json",
+  "identifier": "android-back",
+  "description": "Listen for Android system Back in the bundled main window",
+  "windows": ["main"],
+  "platforms": ["android"],
+  "permissions": ["core:app:allow-register-listener", "core:app:allow-remove-listener"]
+}

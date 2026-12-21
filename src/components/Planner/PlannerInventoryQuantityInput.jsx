@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import useStore from '../../store/useStore';
@@ -68,6 +69,7 @@ export default function PlannerInventoryQuantityInput({
     setError(null);
     setIsEditing(false);
   }, [currentQuantity]);
+  useAndroidBack(Boolean(pendingWarning), handleCancelWarning, 'confirmation');
 
   // Manage body scroll lock and Escape key when active crafting warning modal is open
   useEffect(() => {

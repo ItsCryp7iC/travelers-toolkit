@@ -1,3 +1,5 @@
+import { isAndroid } from '../platform/android';
+import { useAndroidEditorBack } from '../platform/androidBack';
 import { acquireBodyScrollLock } from '../utils/scrollLock';
 import React, { useState, useEffect, useCallback, useMemo } from 'react'
 import { createPortal } from 'react-dom'
@@ -216,6 +218,24 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
     return w?.targetLevel ?? 90;
   });
 
+  const initialWeapon = getInitialWeapon();
+  const dirty = fromAsc !== (rosterEntry?.ascension ?? 0)
+    || fromLevel !== (rosterEntry?.level ?? 1)
+    || toAsc !== (rosterEntry?.targetAscension ?? 6)
+    || toLevel !== (rosterEntry?.targetLevel ?? 90)
+    || normalFrom !== (rosterEntry?.talents?.normal ?? 1)
+    || skillFrom !== (rosterEntry?.talents?.skill ?? 1)
+    || burstFrom !== (rosterEntry?.talents?.burst ?? 1)
+    || normalTo !== (rosterEntry?.targetTalents?.normal ?? 10)
+    || skillTo !== (rosterEntry?.targetTalents?.skill ?? 10)
+    || burstTo !== (rosterEntry?.targetTalents?.burst ?? 10)
+    || draftWeaponId !== getTravelerAwareWeaponId(name, rosterEntry, trackedWeapons)
+    || weaponFromAsc !== (initialWeapon?.ascension ?? 0)
+    || weaponFromLevel !== (initialWeapon?.level ?? 1)
+    || weaponToAsc !== (initialWeapon?.targetAscension ?? 6)
+    || weaponToLevel !== (initialWeapon?.targetLevel ?? 90);
+  const { requestClose, requestDiscard } = useAndroidEditorBack(true, onClose, dirty);
+
   // Pre-filter valid weapons for this character's weapon type from trackedWeapons only
   const compatibleOwnedWeapons = useMemo(() => {
     const cType = (character.weapon || character.weapon_type || '').toLowerCase().trim();
@@ -344,13 +364,14 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
   // ── Keyboard / scroll lock ────────────────────────────────────────────────
   useEffect(() => {
     const handler = (e) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight' && hasNext && onNext) onNext()
-      if (e.key === 'ArrowLeft' && hasPrev && onPrev) onPrev()
+      if (e.key === 'Escape') requestClose()
+      if (isAndroid && e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return
+      if (e.key === 'ArrowRight' && hasNext && onNext) requestDiscard(onNext)
+      if (e.key === 'ArrowLeft' && hasPrev && onPrev) requestDiscard(onPrev)
     }
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
-  }, [onClose, onNext, onPrev, hasNext, hasPrev])
+  }, [requestClose, requestDiscard, onNext, onPrev, hasNext, hasPrev])
   useEffect(() => {
     return acquireBodyScrollLock()
   }, [])
@@ -363,14 +384,14 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
     <div
       id="char-modal-overlay"
       className="modal-overlay relative flex items-center justify-center p-0 sm:p-4 md:p-6"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onClick={(e) => { if (e.target === e.currentTarget) requestClose() }}
       role="dialog" aria-modal="true"
       aria-label={`${displayName} character details`}
     >
       {hasPrev && onPrev && (
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); onPrev(); }}
+          onClick={(e) => { e.stopPropagation(); requestDiscard(onPrev); }}
           className="hidden md:flex fixed left-0 top-0 bottom-0 w-16 md:w-32 z-[60] items-center justify-center cursor-pointer transition-all hover:bg-gradient-to-r hover:from-white/10 hover:to-transparent group border-none outline-none"
           aria-label="Previous character"
         >
@@ -380,7 +401,7 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
       {hasNext && onNext && (
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); onNext(); }}
+          onClick={(e) => { e.stopPropagation(); requestDiscard(onNext); }}
           className="hidden md:flex fixed right-0 top-0 bottom-0 w-16 md:w-32 z-[60] items-center justify-center cursor-pointer transition-all hover:bg-gradient-to-l hover:from-white/10 hover:to-transparent group border-none outline-none"
           aria-label="Next character"
         >
@@ -434,7 +455,7 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
               {hasPrev && onPrev && (
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); onPrev(); }}
+                  onClick={(e) => { e.stopPropagation(); requestDiscard(onPrev); }}
                   className="w-8 h-8 rounded-lg flex md:hidden items-center justify-center text-white hover:text-white transition-colors bg-black/40 hover:bg-black/60 font-bold"
                   aria-label="Previous character"
                 >‹</button>
@@ -442,14 +463,14 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
               {hasNext && onNext && (
                 <button
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); onNext(); }}
+                  onClick={(e) => { e.stopPropagation(); requestDiscard(onNext); }}
                   className="w-8 h-8 rounded-lg flex md:hidden items-center justify-center text-white hover:text-white transition-colors bg-black/40 hover:bg-black/60 font-bold"
                   aria-label="Next character"
                 >›</button>
               )}
               <button
                 id="modal-close-btn"
-                onClick={onClose}
+                onClick={requestClose}
                 className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--muted)] hover:text-[var(--text)] transition-colors bg-black/40 hover:bg-black/60"
                 aria-label="Close modal"
               >✕</button>
@@ -535,21 +556,29 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
                 value={draftWeaponId || ''}
                 onChange={(newId) => {
                   const selectedId = newId || null;
-                  setDraftWeaponId(selectedId);
-                  if (selectedId) {
-                    const targetWeapon = trackedWeapons.find((w) => w.id === selectedId);
-                    if (targetWeapon) {
-                      setWeaponFromAsc(targetWeapon.ascension ?? 0);
-                      setWeaponFromLevel(targetWeapon.level ?? 1);
-                      setWeaponToAsc(targetWeapon.targetAscension ?? 6);
-                      setWeaponToLevel(targetWeapon.targetLevel ?? 90);
+                  if (selectedId === draftWeaponId) return;
+                  const previousWeapon = trackedWeapons.find(w => w.id === draftWeaponId);
+                  const weaponProgressDirty = weaponFromAsc !== (previousWeapon?.ascension ?? 0)
+                    || weaponFromLevel !== (previousWeapon?.level ?? 1)
+                    || weaponToAsc !== (previousWeapon?.targetAscension ?? 6)
+                    || weaponToLevel !== (previousWeapon?.targetLevel ?? 90);
+                  requestDiscard(() => {
+                    setDraftWeaponId(selectedId);
+                    if (selectedId) {
+                      const targetWeapon = trackedWeapons.find((w) => w.id === selectedId);
+                      if (targetWeapon) {
+                        setWeaponFromAsc(targetWeapon.ascension ?? 0);
+                        setWeaponFromLevel(targetWeapon.level ?? 1);
+                        setWeaponToAsc(targetWeapon.targetAscension ?? 6);
+                        setWeaponToLevel(targetWeapon.targetLevel ?? 90);
+                      }
+                    } else {
+                      setWeaponFromAsc(0);
+                      setWeaponFromLevel(1);
+                      setWeaponToAsc(6);
+                      setWeaponToLevel(90);
                     }
-                  } else {
-                    setWeaponFromAsc(0);
-                    setWeaponFromLevel(1);
-                    setWeaponToAsc(6);
-                    setWeaponToLevel(90);
-                  }
+                  }, weaponProgressDirty);
                 }}
                 options={weaponOptions}
               />
@@ -593,7 +622,12 @@ export default function CharacterModal({ character, onClose, onNext, onPrev, has
             </button>
             {inRoster && (
               <button id="modal-remove-btn"
-                onClick={() => { removeCharacter(name); onClose() }}
+                onClick={() => {
+                  if (!isAndroid || window.confirm(`Remove ${displayName} from roster?`)) {
+                    removeCharacter(name);
+                    onClose();
+                  }
+                }}
                 aria-label={`Remove ${displayName} from roster`}
                 title={`Remove ${displayName} from roster`}
                 className="px-4 py-3 min-h-[44px] rounded-xl font-medium text-sm transition-all border border-[rgba(239,68,68,0.3)] text-[#EF4444] hover:bg-[rgba(239,68,68,0.1)] flex items-center justify-center cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50">

@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useEffect, useRef } from 'react';
 import { acquireBodyScrollLock } from '../../utils/scrollLock';
 
@@ -7,6 +8,7 @@ export default function ActivityClearModal({
   isClearing = false,
 }) {
   const modalRef = useRef(null);
+  useAndroidBack(true, () => { if (!isClearing) onCancel(); }, 'confirmation');
   const cancelBtnRef = useRef(null);
   const prevActiveElementRef = useRef(null);
 

@@ -1,8 +1,10 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 export default function CustomSelect({ options, value, onChange, placeholder }) {
   const [isOpen, setIsOpen] = useState(false);
+  useAndroidBack(isOpen, () => setIsOpen(false), 'popover');
   const [dropdownStyles, setDropdownStyles] = useState({});
   const [searchQuery, setSearchQuery] = useState('');
   const containerRef = useRef(null);

@@ -1,3 +1,4 @@
+import { useAndroidEditorBack } from '../platform/androidBack';
 import { acquireBodyScrollLock } from '../utils/scrollLock';
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -131,6 +132,12 @@ export default function AddCharacterModal({ onClose }) {
   const [targetAscension, setTargetAscension] = useState(6)
   const [targetTalents, setTargetTalents] = useState({ normal: 10, skill: 10, burst: 10 })
 
+  const dirty = selectedCharacters.length > 0 || Object.values(weaponAssignments).some(Boolean)
+    || level !== 1 || ascension !== 0 || targetLevel !== 90 || targetAscension !== 6
+    || Object.values(talents).some(value => value !== 1)
+    || Object.values(targetTalents).some(value => value !== 10);
+  const { requestClose } = useAndroidEditorBack(true, onClose, dirty);
+
   const allElements = ['All', ...Object.keys(ELEMENTS).filter((e) => e !== 'Unknown')]
 
   const filteredCharacters = useMemo(() => {
@@ -152,10 +159,10 @@ export default function AddCharacterModal({ onClose }) {
   }, [])
 
   useEffect(() => {
-    const handleKey = (e) => { if (e.key === 'Escape') onClose() }
+    const handleKey = (e) => { if (e.key === 'Escape') requestClose() }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  }, [requestClose])
 
   const toggleCharacter = (char) => {
     setSelectedCharacters(prev => {
@@ -319,7 +326,7 @@ export default function AddCharacterModal({ onClose }) {
   return createPortal(
     <div
       className="modal-overlay p-0 sm:p-4 md:p-6 flex items-center justify-center"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}
     >
       <div
         ref={modalRef}
@@ -339,7 +346,7 @@ export default function AddCharacterModal({ onClose }) {
             {step === 2 && (
               <button onClick={() => setStep(1)} aria-label="Back to character selection" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">←</button>
             )}
-            <button onClick={onClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">✕</button>
+            <button onClick={requestClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">✕</button>
           </div>
         </div>
 
@@ -435,7 +442,7 @@ export default function AddCharacterModal({ onClose }) {
                 {selectedCharacters.length} selected
               </span>
               <div className="flex gap-2.5 sm:gap-3 w-full sm:w-auto order-1 sm:order-2">
-                <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial">Cancel</button>
+                <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial">Cancel</button>
                 <button
                   onClick={() => setStep(2)}
                   disabled={selectedCharacters.length === 0}
@@ -614,7 +621,7 @@ export default function AddCharacterModal({ onClose }) {
 
             {/* Step 2 Footer */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[var(--border)] bg-[var(--surface)] flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 shrink-0 rounded-b-none sm:rounded-b-2xl">
-              <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
+              <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
               <button
                 onClick={handleConfirm}
                 className="px-6 py-2.5 rounded-xl text-sm font-bold bg-[var(--gold)] text-[var(--bg)] hover:opacity-90 transition-opacity shadow-md flex items-center justify-center gap-2 min-h-[42px] sm:min-h-0 w-full sm:w-auto"

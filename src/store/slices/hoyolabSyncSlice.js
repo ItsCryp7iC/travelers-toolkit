@@ -1,3 +1,4 @@
+import { isAndroid } from '../../platform/android';
 import { applyHoyolabPlanToState, validateHoyolabApplyPlan } from '../../utils/hoyolabSyncApply';
 import { recordActivity, VALID_SOURCES } from '../../activity';
 
@@ -16,6 +17,7 @@ function resolveSyncSource(contextArg) {
 export const createHoyolabSyncSlice = (set, _get) => ({
   lastHoyolabCharacterSyncAt: null,
   applyHoyolabSync: (plan, contextArg = 'hoyolab_character_sync') => {
+    if (isAndroid) throw new Error('HoYoLAB is unavailable in the Android prototype.');
     let finalResult = null;
     let errorToThrow = null;
 

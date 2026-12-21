@@ -1,3 +1,4 @@
+import { useAndroidEditorBack } from '../platform/androidBack';
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { getTravelerAwareWeaponId } from '../utils/travelerHelper'
@@ -81,7 +82,7 @@ function LevelSlider({ value, onChange, ascension, label, elementColor, minOverr
 const ALL_TYPES     = ['All', ...Object.keys(WEAPON_TYPES)]
 const ALL_RARITIES  = ['All', '🟡 5★', '🟣 4★', '🔵 3★', '🟢 2★', '⚪ 1★']
 
-export default function BatchAddWeaponModal({ isOpen, onClose }) {
+export default function BatchAddWeaponModal({ onClose }) {
   const roster = useStore((s) => s.roster)
   const trackedWeapons = useStore((s) => s.trackedWeapons)
   const addTrackedWeapon = useStore((s) => s.addTrackedWeapon)
@@ -108,16 +109,19 @@ export default function BatchAddWeaponModal({ isOpen, onClose }) {
   
   // Per-weapon assignments: { weaponName: 'characterName' }
   const [assignments, setAssignments] = useState({})
+  const dirty = Object.keys(selectedQuantities).length > 0 || Object.values(assignments).some(Boolean)
+    || level !== 1 || ascension !== 0 || targetLevel !== 90 || targetAscension !== 6;
+  const { requestClose } = useAndroidEditorBack(true, onClose, dirty);
 
   useEffect(() => {
     return acquireBodyScrollLock()
   }, [])
 
   useEffect(() => {
-    const handleKey = (e) => { if (e.key === 'Escape') onClose() }
+    const handleKey = (e) => { if (e.key === 'Escape') requestClose() }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose])
+  }, [requestClose])
 
   const filteredWeapons = useMemo(() => {
     let list = [...weaponsData]
@@ -233,7 +237,7 @@ export default function BatchAddWeaponModal({ isOpen, onClose }) {
   return createPortal(
     <div
       className="modal-overlay p-0 sm:p-4 md:p-6 flex items-center justify-center"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}
     >
       <div
         ref={modalRef}
@@ -253,7 +257,7 @@ export default function BatchAddWeaponModal({ isOpen, onClose }) {
             {step === 2 && (
               <button onClick={() => setStep(1)} aria-label="Back to weapon selection" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">←</button>
             )}
-            <button onClick={onClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">✕</button>
+            <button onClick={requestClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors border border-[var(--border)]">✕</button>
           </div>
         </div>
 
@@ -353,7 +357,7 @@ export default function BatchAddWeaponModal({ isOpen, onClose }) {
                 {totalSelectedCount} selected
               </span>
               <div className="flex gap-2.5 sm:gap-3 w-full sm:w-auto order-1 sm:order-2">
-                <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial">Cancel</button>
+                <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 flex-1 sm:flex-initial">Cancel</button>
                 <button
                   onClick={() => setStep(2)}
                   disabled={totalSelectedCount === 0}
@@ -524,7 +528,7 @@ export default function BatchAddWeaponModal({ isOpen, onClose }) {
 
             {/* Footer */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[var(--border)] bg-[var(--surface)] flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 shrink-0 rounded-b-none sm:rounded-b-2xl">
-              <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
+              <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
               <button
                 onClick={handleConfirm}
                 className="px-6 py-2.5 rounded-xl text-sm font-bold bg-[var(--gold)] text-[var(--bg)] hover:opacity-90 transition-opacity shadow-md flex items-center justify-center gap-2 min-h-[42px] sm:min-h-0 w-full sm:w-auto"

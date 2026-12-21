@@ -1,3 +1,4 @@
+import { isAndroid } from '../platform/android';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import useStore from '../store/useStore';
 import { reconcileCharacters, getSafeWeaponCycles } from '../utils/hoyolabCharacterReconciliation';
@@ -45,7 +46,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
   const applyHoyolabSync = useStore(s => s.applyHoyolabSync);
 
   useEffect(() => {
-    if (isOpen) {
+    if (!isAndroid && isOpen) {
       fetchSyncPreview();
     } else {
       setReconciliationResult(null);
@@ -73,7 +74,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
         }
       }
     };
-    if (isOpen) {
+    if (!isAndroid && isOpen) {
       window.addEventListener('keydown', handleKeyDown);
     }
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -81,7 +82,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
 
   // Lock body scroll while modal or confirmation is open, restoring previous overflow state
   useEffect(() => {
-    if (!isOpen) return;
+    if (isAndroid || !isOpen) return;
     return acquireBodyScrollLock();
   }, [isOpen]);
 
@@ -91,6 +92,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
   }, [showConfirmation]);
 
   const fetchSyncPreview = async () => {
+    if (isAndroid) return;
     setLoading(true);
     setError(null);
     setReconciliationResult(null);
@@ -263,7 +265,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
   };
 
   const confirmApply = () => {
-    if (isApplyingRef.current) return;
+    if (isAndroid || isApplyingRef.current) return;
     isApplyingRef.current = true;
     setIsApplying(true);
     try {
@@ -543,7 +545,7 @@ export default function HoyolabSyncPreviewModal({ isOpen, onClose }) {
     return { canApply: true, applyBlockReason: '' };
   }, [reconciliationResult, hasSelections, selectedChars, weaponChoices, charactersByHoyolabId]);
 
-  if (!isOpen) return null;
+  if (isAndroid || !isOpen) return null;
 
   return (
     <div

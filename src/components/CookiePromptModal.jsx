@@ -1,3 +1,4 @@
+import { isAndroid } from '../platform/android'
 import React, { useState, useEffect } from 'react'
 import useStore from '../store/useStore'
 import notify from '../utils/notify'
@@ -11,6 +12,7 @@ export default function CookiePromptModal({ onClose, onSaveAndSync }) {
   const [isConnecting, setIsConnecting] = useState(false)
 
   useEffect(() => {
+    if (isAndroid) return;
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         onClose?.()
@@ -22,11 +24,13 @@ export default function CookiePromptModal({ onClose, onSaveAndSync }) {
 
   // Lock body scroll while modal is open, restoring previous overflow state
   useEffect(() => {
+    if (isAndroid) return;
     return acquireBodyScrollLock();
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (isAndroid) return
     if (!ltuid || !ltoken) {
       notify.warning("Please provide both ltuid and ltoken.")
       return
@@ -46,6 +50,8 @@ export default function CookiePromptModal({ onClose, onSaveAndSync }) {
       notify.error(`Connection failed: ${res.message || res.error}`)
     }
   }
+
+  if (isAndroid) return null;
 
   return (
     <div

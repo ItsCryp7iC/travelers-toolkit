@@ -1,3 +1,4 @@
+import { isAndroid } from '../../platform/android';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import useStore from '../../store/useStore';
 import notify from '../../utils/notify';
@@ -45,7 +46,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Cancel flow with backend (guaranteed one-shot)
   const cancelBackendFlow = useCallback(async () => {
-    if (isFlowActiveRef.current) {
+    if (!isAndroid && isFlowActiveRef.current) {
       isFlowActiveRef.current = false;
       try {
         await fetch('/api/hoyolab/auth/flow', {
@@ -71,7 +72,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Keyboard accessibility
   useEffect(() => {
-    if (!isOpen) return;
+    if (isAndroid || !isOpen) return;
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
@@ -87,7 +88,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
   useEffect(() => {
     return () => {
       clearSensitiveData();
-      if (isFlowActiveRef.current) {
+      if (!isAndroid && isFlowActiveRef.current) {
         cancelBackendFlow();
       }
     };
@@ -95,7 +96,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Lock body scroll while modal is open, restoring previous overflow state
   useEffect(() => {
-    if (!isOpen) return;
+    if (isAndroid || !isOpen) return;
     return acquireBodyScrollLock();
   }, [isOpen]);
 
@@ -147,6 +148,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Step 1: Initial Login with Email/Password
   const handleCredentialsSubmit = async ({ account: accVal, password: pwdVal }) => {
+    if (isAndroid) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -175,6 +177,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Step 2: Geetest Callback Submission
   const handleGeetestSuccess = useCallback(async (validatePayload) => {
+    if (isAndroid) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -199,6 +202,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Step 3: Email OTP Verification
   const handleEmailVerifySubmit = async (code) => {
+    if (isAndroid) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -223,6 +227,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Step 4: Account Discovery
   const fetchDiscoveredAccounts = async () => {
+    if (isAndroid) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -247,6 +252,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
 
   // Step 5: Final Account Selection & Session Finalization
   const handleAccountComplete = async (selectedUid) => {
+    if (isAndroid) return;
     setIsSubmitting(true);
     setError(null);
 
@@ -287,7 +293,7 @@ export default function HoyoLoginModal({ isOpen, onClose, onSuccess }) {
     }
   };
 
-  if (!isOpen) return null;
+  if (isAndroid || !isOpen) return null;
 
   return (
     <div

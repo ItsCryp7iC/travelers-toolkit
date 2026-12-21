@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import useStore from '../store/useStore';
@@ -318,6 +319,8 @@ export default function Inventory() {
   // Mobile Collapsible Panels State (<768px)
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  useAndroidBack(mobileSearchOpen, () => setMobileSearchOpen(false), 'drawer');
+  useAndroidBack(mobileFiltersOpen, () => setMobileFiltersOpen(false), 'drawer');
 
   // Calculate active filter count (excluding search which has its own toggle indicator)
   const activeFilterCount = useMemo(() => {
