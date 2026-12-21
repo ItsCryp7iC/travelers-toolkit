@@ -1,3 +1,5 @@
+import { useAndroidBack } from '../platform/androidBack';
+import { isAndroid } from '../platform/android'
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import CharacterCard from '../components/CharacterCard'
@@ -57,7 +59,7 @@ function StatCard({ icon, label, value, accent }) {
 
 export default function Dashboard() {
  const navigate = useNavigate();
- const hoyolabConnected = useStore((s) => s.hoyolabConnected);
+ const hoyolabConnected = useStore((s) => !isAndroid && s.hoyolabConnected);
 
  const hasCookie = hoyolabConnected;
  const rosterCount = useStore((s) => Object.keys(s.roster).length)
@@ -73,6 +75,7 @@ export default function Dashboard() {
  const [isCookieModalOpen, setIsCookieModalOpen] = useState(false);
 
  const handleSyncNotes = async (isAuto = false) => {
+   if (isAndroid) return;
    const res = await globalHandleSyncNotes(isAuto);
    if (res?.error) {
      if (res.error === 'no_cookie' || res.error === 'auth_failed') {
@@ -118,6 +121,8 @@ export default function Dashboard() {
  const [sortDirection, setSortDirection] = useState('desc')
  const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  useAndroidBack(mobileSearchOpen, () => setMobileSearchOpen(false), 'drawer');
+  useAndroidBack(mobileFiltersOpen, () => setMobileFiltersOpen(false), 'drawer');
 
  const activeFilterCount = useMemo(() => {
    let count = 0;
@@ -225,7 +230,7 @@ export default function Dashboard() {
  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
  <button
  onClick={() => handleSyncNotes(false)}
- disabled={isSyncing}
+ disabled={isAndroid || isSyncing}
  className="flex items-center justify-center gap-2 px-4 py-2 border border-blue-500/50 text-blue-400 hover:bg-blue-500/10 rounded-lg text-sm transition-colors shadow-sm disabled:opacity-50 min-h-[40px] w-full sm:w-auto text-center"
  >
  <span className="text-lg">🔄</span>
@@ -273,7 +278,7 @@ export default function Dashboard() {
  <div className="mb-6 bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-6 shadow-md flex flex-col items-center justify-center text-center min-h-[160px]">
  <div className="text-4xl mb-3">🌙</div>
  <p className="text-[var(--text)] mb-4 text-sm max-w-md">
- Add your HoYo Cookie ID in Settings to show your live in-game Resin and Realm Currency counters.
+ {isAndroid ? 'Live HoYoLAB sync is unavailable in this Android prototype.' : 'Add your HoYo Cookie ID in Settings to show your live in-game Resin and Realm Currency counters.'}
  </p>
  <button 
  onClick={() => navigate('/settings')}
@@ -810,7 +815,7 @@ export default function Dashboard() {
  <BatchAddWeaponModal onClose={() => setShowBatchWeaponModal(false)} />
  )}
 
- {isCookieModalOpen && (
+ {!isAndroid && isCookieModalOpen && (
  <CookiePromptModal
  onClose={() => setIsCookieModalOpen(false)}
  onSaveAndSync={() => handleSyncNotes(false)}

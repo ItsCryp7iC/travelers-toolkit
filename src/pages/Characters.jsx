@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useMemo, useRef } from 'react'
 import CharacterCard from '../components/CharacterCard'
 import CharactersTable from '../components/CharactersTable'
@@ -53,6 +54,8 @@ export default function Characters() {
   // R2.1: Mobile collapsible search/filter state
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  useAndroidBack(mobileSearchOpen, () => setMobileSearchOpen(false), 'drawer');
+  useAndroidBack(mobileFiltersOpen, () => setMobileFiltersOpen(false), 'drawer');
 
   // Count active (non-default) filters
   const activeFilterCount = useMemo(() => {
@@ -215,7 +218,7 @@ export default function Characters() {
               </button>
             </div>
           )}
-          <div className="flex items-center justify-between sm:justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
             {/* View toggle */}
             <div className="flex rounded-lg overflow-hidden border border-[var(--border)] shrink-0">
               <button

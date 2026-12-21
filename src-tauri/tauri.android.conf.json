@@ -1,0 +1,7 @@
+{
+  "build": {
+    "beforeDevCommand": "npm run dev -- --mode android",
+    "beforeBuildCommand": "npm run build -- --mode android",
+    "frontendDist": "../dist-android"
+  }
+}

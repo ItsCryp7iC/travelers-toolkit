@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import useCraftingSessionStore from '../../store/useCraftingSessionStore';
@@ -153,6 +154,7 @@ export default function ApplyCraftingResultsModal({ isOpen, onClose }) {
     }
     onClose();
   }, [outcome?.status, discardSession, onClose]);
+  useAndroidBack(isOpen, () => { if (!isSubmitting) handleClose(); }, 'confirmation');
 
   // Handle escape key and body scroll lock
   useEffect(() => {

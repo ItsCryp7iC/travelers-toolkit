@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useEffect, useRef } from 'react'
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom'
 import useStore from '../store/useStore'
@@ -10,6 +11,7 @@ import HoyolabSyncPreviewModal from '../components/HoyolabSyncPreviewModal'
 import NotificationContainer from '../components/NotificationContainer'
 import { acquireBodyScrollLock } from '../utils/scrollLock'
 import { notify } from '../utils/notify'
+import { isAndroid } from '../platform/android'
 
 const navSections = [
   {
@@ -105,13 +107,13 @@ export default function AppLayout() {
   const handleSyncNotes = useStore((s) => s.handleSyncNotes)
   const syncPayload = useStore((s) => s.syncPayload)
   const trackedWeapons = useStore((s) => s.trackedWeapons) || []
-  const hoyolabConnected = useStore((s) => s.hoyolabConnected);
+  const hoyolabConnected = useStore((s) => !isAndroid && s.hoyolabConnected);
   const lastHoyolabCharacterSyncAt = useStore((s) => s.lastHoyolabCharacterSyncAt);
   const hasCookie = hoyolabConnected;
   const [isHoyolabSyncOpen, setIsHoyolabSyncOpen] = useState(false);
 
   useEffect(() => {
-    handleSyncNotes(true)
+    if (!isAndroid) handleSyncNotes(true)
   }, [])
 
   useEffect(() => {
@@ -141,10 +143,13 @@ export default function AppLayout() {
  const [isInventoryOpen, setIsInventoryOpen] = useState(location.pathname === '/inventory')
  const rosterCount = useStore((s) => Object.keys(s.roster).length)
  const showDbBuilder = useStore((s) => s.showDbBuilder)
- const googleUser = useStore((s) => s.googleUser)
+ const googleUser = useStore((s) => isAndroid ? null : s.googleUser)
  const disconnectGoogleSession = useStore((s) => s.disconnectGoogleSession)
 
  const [dropdownOpen, setDropdownOpen] = useState(false)
+  useAndroidBack(sidebarOpen, () => setSidebarOpen(false), 'drawer');
+  useAndroidBack(Boolean(activeFlyout), () => setActiveFlyout(null), 'drawer');
+  useAndroidBack(dropdownOpen, () => setDropdownOpen(false), 'drawer');
  const dropdownRef = useRef(null)
 
  useEffect(() => {
@@ -168,6 +173,10 @@ export default function AppLayout() {
  }, [dropdownOpen, sidebarOpen]);
 
  const login = () => {
+   if (isAndroid) {
+     notify.info('Google sign-in is unavailable in the Android prototype.');
+     return;
+   }
    triggerGoogleAuth();
  };
 
@@ -184,7 +193,7 @@ export default function AppLayout() {
  };
 
  const performCloudBackup = (state) => {
-   if (state.googleConnected) {
+   if (!isAndroid && state.googleConnected) {
      const dataToExport = getBackupPayload(state);
      upsertAutoBackupToDrive(dataToExport).then(() => {
        console.log('Silent auto-backup to Google Drive succeeded.');
@@ -196,6 +205,7 @@ export default function AppLayout() {
  };
 
  useEffect(() => {
+   if (isAndroid) return;
    const handleInteractiveLogin = async () => {
      if (backupTimeoutRef.current) {
        clearTimeout(backupTimeoutRef.current);
@@ -227,6 +237,7 @@ export default function AppLayout() {
  }, []);
 
  useEffect(() => {
+   if (isAndroid) return;
    const unsub = useStore.subscribe((state, prevState) => {
      if (!state.autoBackupEnabled) {
        if (backupTimeoutRef.current) {
@@ -700,7 +711,7 @@ export default function AppLayout() {
   </nav>
 
  {/* Dev Tools */}
- {showDbBuilder && (
+ {!isAndroid && showDbBuilder && (
  <nav className="sidebar-dev-nav shrink-0 pt-2 pb-2 border-t border-b border-[var(--border)] bg-[#00041e]/90 relative z-10" aria-label="Dev navigation">
  <p className="nav-section-title px-5 mb-2 text-xs text-primary/60 tracking-widest uppercase">
  Dev Tools
@@ -735,10 +746,10 @@ export default function AppLayout() {
  )}
 
  {/* ── Main Content ───────────────────────────── */}
-  <div className="main-content flex flex-col min-h-screen">
+  <div className="main-content flex flex-col min-h-screen min-w-0">
 
   {/* Page Content */}
-  <main className="flex-1 px-4 py-4 sm:px-6 md:px-8 md:py-8" id="page-content" tabIndex={-1}>
+  <main className="flex-1 min-w-0 px-4 py-4 sm:px-6 md:px-8 md:py-8" id="page-content" tabIndex={-1}>
   <Outlet />
   </main>
 
@@ -756,7 +767,7 @@ export default function AppLayout() {
   </div>
 
     <HoyolabSyncPreviewModal
-      isOpen={isHoyolabSyncOpen}
+      isOpen={!isAndroid && isHoyolabSyncOpen}
       onClose={() => setIsHoyolabSyncOpen(false)}
     />
     <NotificationContainer />

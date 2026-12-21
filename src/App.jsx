@@ -4,6 +4,8 @@ import AppLayout from './layouts/AppLayout'
 import ScrollManager from './components/ScrollManager'
 import Dashboard from './pages/Dashboard'
 import useStore from './store/useStore'
+import { isAndroid } from './platform/android'
+import AndroidNavigation from './platform/AndroidNavigation'
 
 const Planner = lazy(() => import('./pages/Planner'))
 const Inventory = lazy(() => import('./pages/Inventory'))
@@ -13,7 +15,7 @@ const Builds = lazy(() => import('./pages/Builds'))
 const Achievements = lazy(() => import('./pages/Achievements'))
 const ActivityHistory = lazy(() => import('./pages/ActivityHistory'))
 const Settings = lazy(() => import('./pages/Settings'))
-const DevBuilder = lazy(() => import('./pages/DevBuilder'))
+const DevBuilder = import.meta.env.MODE === 'android' ? null : lazy(() => import('./pages/DevBuilder'))
 const Changelog = lazy(() => import('./pages/Changelog'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 const TermsOfService = lazy(() => import('./pages/TermsOfService'))
@@ -54,7 +56,7 @@ export default function App() {
   const isInitializing = useRef(true)
 
   useEffect(() => {
-    if (isInitializing.current) {
+    if (!isAndroid && isInitializing.current) {
       isInitializing.current = false;
       checkHoyolabSession().then((isConnected) => {
         if (isConnected) {
@@ -67,6 +69,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <AndroidNavigation>
       <ScrollManager />
       <Routes>
         <Route element={<AppLayout />}>
@@ -89,11 +92,12 @@ export default function App() {
           <Route path="settings" element={withSuspense(Settings)} />
           <Route path="privacy" element={withSuspense(PrivacyPolicy)} />
           <Route path="terms" element={withSuspense(TermsOfService)} />
-          <Route path="builder" element={showDbBuilder ? withSuspense(DevBuilder) : <Navigate to="/" replace />} />
+          <Route path="builder" element={!isAndroid && showDbBuilder ? withSuspense(DevBuilder) : <Navigate to="/" replace />} />
           {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
+      </AndroidNavigation>
     </BrowserRouter>
   )
 }

@@ -7,6 +7,10 @@ export default [
   {
     ignores: [
       'dist/**',
+      'dist-android/**',
+      'src-tauri/target/**',
+      'src-tauri/gen/android/**/build/**',
+      'src-tauri/gen/android/**/.gradle/**',
       'dist-ssr/**',
       'node_modules/**',
       'backend/**',

@@ -1,3 +1,4 @@
+import { useAndroidEditorBack } from '../platform/androidBack';
 import React, { useState, useEffect, useMemo } from 'react'
 import { ASCENSION_CAPS } from '../utils/calculator'
 import { LevelSlider, AscensionSelector } from './CharacterModal'
@@ -21,16 +22,7 @@ export default function BulkEditWeaponModal({ isOpen, onClose, selectedIds, onSa
     return new Set(trackedWeapons.map(w => w.assignedTo).filter(Boolean));
   }, [trackedWeapons]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        onClose?.();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+
 
   // Toggles
   const [overrideCurrentLevel, setOverrideCurrentLevel] = useState(false)
@@ -50,6 +42,17 @@ export default function BulkEditWeaponModal({ isOpen, onClose, selectedIds, onSa
 
   // Character assignments state
   const [assignments, setAssignments] = useState({})
+  const { requestClose } = useAndroidEditorBack(isOpen, onClose, overrideCurrentLevel || overrideTargetLevel || overrideEventBonus || trackedWeapons.some(w => selectedIds.includes(w.id) && (assignments[w.id] || '') !== (w.assignedTo || '')));
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        requestClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, requestClose]);
 
   // Compute full weapon data for selected weapons
   const selectedWeaponsList = useMemo(() => {
@@ -160,7 +163,7 @@ export default function BulkEditWeaponModal({ isOpen, onClose, selectedIds, onSa
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 animate-fade-in"
       style={{ background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(4px)' }}
-      onClick={onClose}
+      onClick={requestClose}
       role="presentation"
     >
       <div 
@@ -179,7 +182,7 @@ export default function BulkEditWeaponModal({ isOpen, onClose, selectedIds, onSa
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close modal"
             className="w-8 h-8 rounded-full hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors"
           >
@@ -361,7 +364,7 @@ export default function BulkEditWeaponModal({ isOpen, onClose, selectedIds, onSa
 
         {/* Footer */}
         <div className="px-4 sm:px-6 py-3 sm:py-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 shrink-0 bg-[var(--surface)]">
-          <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
+          <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
           <button
             onClick={handleApply}
             className="px-6 py-2.5 sm:py-2 rounded-xl text-sm font-bold bg-[var(--gold)] text-[var(--bg)] hover:opacity-90 transition-opacity shadow-lg shadow-[var(--gold)]/20 min-h-[42px] sm:min-h-0 w-full sm:w-auto"

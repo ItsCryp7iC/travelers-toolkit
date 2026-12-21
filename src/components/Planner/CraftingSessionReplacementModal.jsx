@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import useCraftingSessionStore from '../../store/useCraftingSessionStore';
@@ -10,6 +11,7 @@ export default function CraftingSessionReplacementModal() {
   const confirmReplacement = useCraftingSessionStore((s) => s.confirmReplacement);
   const cancelReplacement = useCraftingSessionStore((s) => s.cancelReplacement);
   const openDrawer = useCraftingSessionStore((s) => s.openDrawer);
+  useAndroidBack(Boolean(pending && session), cancelReplacement, 'confirmation');
 
   useEffect(() => {
     if (!pending) return;

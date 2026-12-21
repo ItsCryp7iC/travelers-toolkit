@@ -1,3 +1,5 @@
+import { isAndroid } from '../platform/android';
+import { useAndroidEditorBack } from '../platform/androidBack';
 import { acquireBodyScrollLock } from '../utils/scrollLock';
 import React, { useState, useMemo, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
@@ -95,10 +97,12 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
   const modalRef = useRef(null)
 
   // Step 1 state
-  const [step, setStep]                   = useState((existingWeapon || initialWeapon) ? 2 : 1) // 1=Select, 2=Configure
-  const [selectedWeapon, setSelectedWeapon] = useState(
+  const [addStep, setStep]                   = useState((existingWeapon || initialWeapon) ? 2 : 1) // 1=Select, 2=Configure
+  const step = isEditMode ? 2 : addStep
+  const [addWeapon, setSelectedWeapon] = useState(
     existingWeapon ? existingWeapon.data : (initialWeapon || null)
   )
+  const selectedWeapon = isEditMode ? existingWeapon.data : addWeapon
   const [search, setSearch]               = useState('')
   const [typeFilter, setTypeFilter]       = useState('All')
   const [rarityFilter, setRarityFilter]   = useState('All')
@@ -113,11 +117,21 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
   const [assignedTo,     setAssignedTo]     = useState(existingWeapon ? (existingWeapon.assignedTo || '') : '')
   const [planningToForge, setplanningToForge] = useState(existingWeapon ? (existingWeapon.currentRefinement === 0) : false)
   const [hasEventBonus,  setHasEventBonus]  = useState(Boolean(existingWeapon?.hasEventBonus))
+  const dirty = level !== (existingWeapon?.level ?? 1)
+    || ascension !== (existingWeapon?.ascension ?? 0)
+    || targetLevel !== (existingWeapon?.targetLevel ?? 90)
+    || targetAscension !== (existingWeapon?.targetAscension ?? 6)
+    || currentRefinement !== (existingWeapon?.currentRefinement ?? 1)
+    || targetRefinement !== (existingWeapon?.targetRefinement ?? 1)
+    || assignedTo !== (existingWeapon?.assignedTo || '')
+    || planningToForge !== (existingWeapon?.currentRefinement === 0)
+    || hasEventBonus !== Boolean(existingWeapon?.hasEventBonus)
+    || (!isEditMode && Boolean(addWeapon) && addWeapon !== initialWeapon);
+  const { requestClose, requestDiscard } = useAndroidEditorBack(true, onClose, dirty);
 
   // Sync state when navigating between duplicate weapons
   useEffect(() => {
     if (existingWeapon) {
-      setSelectedWeapon(existingWeapon.data)
       setLevel(existingWeapon.level || 1)
       setAscension(existingWeapon.ascension || 0)
       setTargetLevel(existingWeapon.targetLevel || 90)
@@ -136,13 +150,14 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
 
   useEffect(() => {
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight' && hasNext && onNext) onNext()
-      if (e.key === 'ArrowLeft' && hasPrev && onPrev) onPrev()
+      if (e.key === 'Escape') requestClose()
+      if (isAndroid && e.target instanceof HTMLElement && e.target.closest('input, textarea, select, [contenteditable]')) return
+      if (e.key === 'ArrowRight' && hasNext && onNext) requestDiscard(onNext)
+      if (e.key === 'ArrowLeft' && hasPrev && onPrev) requestDiscard(onPrev)
     }
     window.addEventListener('keydown', handleKey)
     return () => window.removeEventListener('keydown', handleKey)
-  }, [onClose, onNext, onPrev, hasNext, hasPrev])
+  }, [requestClose, requestDiscard, onNext, onPrev, hasNext, hasPrev])
 
   const filteredWeapons = useMemo(() => {
     let list = [...weaponsData]
@@ -174,9 +189,29 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
   }, [roster, selectedWeapon])
 
   const handleSelectWeapon = (weapon) => {
+    if (isEditMode) return
     setSelectedWeapon(weapon)
     setStep(2)
   }
+
+  const returnToSelection = () => {
+    if (isEditMode) return;
+    requestDiscard(() => {
+      if (isAndroid) {
+        setSelectedWeapon(null);
+        setLevel(1);
+        setAscension(0);
+        setTargetLevel(90);
+        setTargetAscension(6);
+        setCurrentRefinement(1);
+        setTargetRefinement(1);
+        setAssignedTo('');
+        setplanningToForge(false);
+        setHasEventBonus(false);
+      }
+      setStep(1);
+    });
+  };
 
   const handleConfirm = () => {
     if (!selectedWeapon) return
@@ -223,7 +258,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
   return createPortal(
     <div
       className="modal-overlay relative flex items-center justify-center p-0 sm:p-4 md:p-6"
-      onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose() }}
       role="dialog"
       aria-modal="true"
       aria-label={step === 1 ? 'Select a Weapon' : `${formatName(selectedWeapon?.name || 'Weapon')} details`}
@@ -231,7 +266,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
       {hasPrev && onPrev && step === 2 && (
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); onPrev(); }}
+          onClick={(e) => { e.stopPropagation(); requestDiscard(onPrev); }}
           className="hidden md:flex fixed left-0 top-0 bottom-0 w-16 md:w-32 z-[60] items-center justify-center cursor-pointer transition-all hover:bg-gradient-to-r hover:from-white/10 hover:to-transparent group border-none outline-none"
           aria-label="Previous weapon"
         >
@@ -241,7 +276,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
       {hasNext && onNext && step === 2 && (
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); onNext(); }}
+          onClick={(e) => { e.stopPropagation(); requestDiscard(onNext); }}
           className="hidden md:flex fixed right-0 top-0 bottom-0 w-16 md:w-32 z-[60] items-center justify-center cursor-pointer transition-all hover:bg-gradient-to-l hover:from-white/10 hover:to-transparent group border-none outline-none"
           aria-label="Next weapon"
         >
@@ -260,7 +295,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
             <div className="flex items-center gap-3">
               <h2 className="font-bold text-lg text-[var(--text)]">Select a Weapon</h2>
             </div>
-            <button onClick={onClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors">✕</button>
+            <button onClick={requestClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-[var(--surface)] hover:bg-[var(--border)] text-[var(--muted)] flex items-center justify-center transition-colors">✕</button>
           </div>
         ) : (
           (() => {
@@ -299,7 +334,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
                     {hasPrev && onPrev && (
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); onPrev(); }}
+                        onClick={(e) => { e.stopPropagation(); requestDiscard(onPrev); }}
                         className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex md:hidden items-center justify-center transition-colors font-bold"
                         aria-label="Previous weapon"
                       >‹</button>
@@ -307,13 +342,13 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
                     {hasNext && onNext && (
                       <button
                         type="button"
-                        onClick={(e) => { e.stopPropagation(); onNext(); }}
+                        onClick={(e) => { e.stopPropagation(); requestDiscard(onNext); }}
                         className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex md:hidden items-center justify-center transition-colors font-bold"
                         aria-label="Next weapon"
                       >›</button>
                     )}
-                    <button onClick={() => setStep(1)} aria-label="Back to weapon selection" className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">←</button>
-                    <button onClick={onClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">✕</button>
+                    {!isEditMode && <button onClick={returnToSelection} aria-label="Back to weapon selection" className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">←</button>}
+                    <button onClick={requestClose} aria-label="Close modal" className="w-8 h-8 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition-colors">✕</button>
                   </div>
                 </div>
               </div>
@@ -586,7 +621,7 @@ export default function AddWeaponModal({ onClose, existingWeapon = null, initial
             
             {/* Footer */}
             <div className="px-4 sm:px-6 py-3 sm:py-4 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] sm:pb-4 border-t border-[var(--border)] flex flex-col-reverse sm:flex-row justify-end gap-2.5 sm:gap-3 shrink-0">
-              <button onClick={onClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
+              <button onClick={requestClose} className="genshin-btn-ghost text-sm min-h-[42px] sm:min-h-0 w-full sm:w-auto">Cancel</button>
               <button
                 onClick={handleConfirm}
                 className="px-5 py-2.5 sm:py-2 rounded-xl text-sm font-bold bg-[var(--gold)] text-[var(--bg)] hover:opacity-90 transition-opacity shadow-md min-h-[42px] sm:min-h-0 w-full sm:w-auto"

@@ -4,6 +4,7 @@ import { uploadBackupToDrive, downloadBackupFromDrive, listBackupsFromDrive, get
 import { parseGoodData } from '../utils/goodParser';
 import { getBackupPayload, normalizeBackupForImport } from '../utils/backupUtils';
 import { triggerGoogleAuth } from '../utils/googleAuthHelper';
+import { isAndroid } from '../platform/android';
 import GoodImportModal from '../components/GoodImportModal';
 import AchievementData from '../components/Settings/AchievementData';
 import ProgressionDataHealth from '../components/Settings/ProgressionDataHealth';
@@ -62,6 +63,7 @@ export async function performCloudBackup({
   uploadFn = uploadBackupToDrive,
   getState = useStore.getState,
 } = {}) {
+  if (isAndroid) return { success: false, error: new Error('Google Drive is unavailable in the Android prototype.') };
   try {
     const dataToExport = getBackupPayload(getState());
     const backupResult = await uploadFn(dataToExport);
@@ -134,7 +136,7 @@ export default function Settings() {
   const [cloudBackups, setCloudBackups] = useState([]);
   const [autoBackupStatus, setAutoBackupStatus] = useState(null);
 
-  const googleConnected = useStore((s) => s.googleConnected);
+  const googleConnected = useStore((s) => !isAndroid && s.googleConnected);
   const disconnectGoogleSession = useStore((s) => s.disconnectGoogleSession);
 
   useEffect(() => {
@@ -144,6 +146,7 @@ export default function Settings() {
   }, [googleConnected]);
 
   useEffect(() => {
+    if (isAndroid) return;
     const handleAutoBackupUpdated = () => {
       if (googleConnected) {
         fetchBackups();
@@ -153,7 +156,7 @@ export default function Settings() {
     return () => window.removeEventListener('google_auto_backup_updated', handleAutoBackupUpdated);
   }, [googleConnected]);
 
-  const hoyolabConnected = useStore((s) => s.hoyolabConnected);
+  const hoyolabConnected = useStore((s) => !isAndroid && s.hoyolabConnected);
   const hoyolabAccount = useStore((s) => s.hoyolabAccount);
   const connectHoyolabSession = useStore((s) => s.connectHoyolabSession);
   const disconnectHoyolabSession = useStore((s) => s.disconnectHoyolabSession);
@@ -164,6 +167,7 @@ export default function Settings() {
   const [isConnecting, setIsConnecting] = useState(false);
 
   const handleConnectHoyolab = async () => {
+    if (isAndroid) return;
     if (!hoyolabLtuid || !hoyolabLtoken) {
       notify.warning('Please enter both ltuid and ltoken.');
       return;
@@ -181,6 +185,7 @@ export default function Settings() {
   };
 
   const handleDisconnectHoyolab = async () => {
+    if (isAndroid) return;
     await disconnectHoyolabSession();
     notify.info('HoYoLAB disconnected.');
   };
@@ -188,6 +193,7 @@ export default function Settings() {
 
 
   const fetchBackups = async () => {
+    if (isAndroid) return;
     try {
       const backups = await listBackupsFromDrive();
       setCloudBackups(backups);
@@ -204,6 +210,7 @@ export default function Settings() {
   };
 
   const handleCloudBackup = async () => {
+    if (isAndroid) return;
     try {
       setIsSyncing(true);
       const res = await performCloudBackup({
@@ -227,6 +234,7 @@ export default function Settings() {
   };
 
   const handleCloudRestore = async (fileId) => {
+    if (isAndroid) return;
     if (!useStore.getState().googleConnected) {
       notify.warning('Please connect to Google Drive first.');
       return;
@@ -258,6 +266,7 @@ export default function Settings() {
   };
 
   const handleExport = () => {
+    if (isAndroid) return;
     const dataToExport = getBackupPayload(useStore.getState());
     const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -269,12 +278,14 @@ export default function Settings() {
   };
 
   const handleImportClick = () => {
+    if (isAndroid) return;
     if (fileInputRef.current) {
       fileInputRef.current.click();
     }
   };
 
   const handleFileChange = (e) => {
+    if (isAndroid) return;
     const file = e.target.files[0];
     if (!file) return;
 
@@ -429,7 +440,7 @@ export default function Settings() {
             <span className="text-sm">☁️</span>
           </h2>
           <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
-            Seamlessly sync your progression data to your Google Drive's hidden AppData folder. Maintain up to 5 rolling backups.
+            {isAndroid ? 'Cloud backup and account connections are unavailable in this Android prototype.' : "Seamlessly sync your progression data to your Google Drive's hidden AppData folder. Maintain up to 5 rolling backups."}
           </p>
 
           <div className="flex items-center justify-between gap-3 mt-1 sm:mt-2">
@@ -443,7 +454,8 @@ export default function Settings() {
               <input
                 type="checkbox"
                 className="sr-only peer"
-                checked={autoBackupEnabled}
+                checked={!isAndroid && autoBackupEnabled}
+                disabled={isAndroid}
                 onChange={(e) => setAutoBackupEnabled(e.target.checked, 'settings_preferences')}
                 aria-label="Toggle auto-backup"
               />
@@ -472,6 +484,7 @@ export default function Settings() {
             <button
               className="genshin-btn w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm"
               onClick={async () => {
+                if (isAndroid) return;
                 if (useStore.getState().googleConnected) {
                   await handleCloudBackup();
                   await fetchBackups();
@@ -483,7 +496,7 @@ export default function Settings() {
                   }
                 }
               }}
-              disabled={isSyncing || isRestoring}
+              disabled={isAndroid || isSyncing || isRestoring}
             >
               <span>{isSyncing ? '⏳' : '☁️'}</span>
               {isSyncing ? 'Syncing...' : 'Sync to Google Drive'}
@@ -491,6 +504,7 @@ export default function Settings() {
             <button
               className="genshin-btn-ghost w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm"
               onClick={async () => {
+                if (isAndroid) return;
                 if (useStore.getState().googleConnected) {
                   await fetchBackups();
                 } else {
@@ -500,7 +514,7 @@ export default function Settings() {
                   }
                 }
               }}
-              disabled={isSyncing || isRestoring}
+              disabled={isAndroid || isSyncing || isRestoring}
             >
               <span>{isRestoring ? '⏳' : '🌩️'}</span>
               {isRestoring ? 'Restoring...' : 'Connect to View Backups'}
@@ -546,21 +560,22 @@ export default function Settings() {
             Local Data Management
           </h2>
           <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
-            Export your roster and inventory to a file, or import an existing backup.
+            {isAndroid ? 'Toolkit JSON backup import and export are temporarily unavailable on Android. Import requires a preview and recovery workflow, and export requires a verified device round trip.' : 'Export your roster and inventory to a file, or import an existing backup.'}
           </p>
           <div className="flex flex-col gap-2.5 sm:gap-3 mt-1 sm:mt-2">
-            <button className="genshin-btn w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm" onClick={handleExport}>
+            <button className="genshin-btn w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm" onClick={handleExport} disabled={isAndroid}>
               <span>📥</span> Export Backup (.json)
             </button>
             <input
               type="file"
               accept=".json"
               ref={fileInputRef}
+              disabled={isAndroid}
               onChange={handleFileChange}
               style={{ display: 'none' }}
               aria-label="Upload backup JSON file"
             />
-            <button className="genshin-btn-ghost w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm" onClick={handleImportClick}>
+            <button className="genshin-btn-ghost w-full flex justify-center items-center gap-2 min-h-[40px] text-xs sm:text-sm" onClick={handleImportClick} disabled={isAndroid}>
               <span>📤</span> Import Backup
             </button>
           </div>
@@ -732,7 +747,8 @@ export default function Settings() {
               <input
                 type="checkbox"
                 className="sr-only peer"
-                checked={showDbBuilder}
+                checked={!isAndroid && showDbBuilder}
+                disabled={isAndroid}
                 onChange={(e) => setShowDbBuilder(e.target.checked, 'settings_preferences')}
                 aria-label="Toggle database builder in sidebar"
               />
@@ -772,7 +788,7 @@ export default function Settings() {
         ) : (
           <div className="flex flex-col gap-3.5 sm:gap-4">
             <p className="text-sm text-[var(--color-text-muted)] leading-relaxed">
-              Connect your HoYoLAB account to enable live sync for Resin, Realm Currency, and character progress.
+              {isAndroid ? 'HoYoLAB connections are unavailable in this Android prototype.' : 'Connect your HoYoLAB account to enable live sync for Resin, Realm Currency, and character progress.'}
             </p>
 
             {/* Recommended: Sign in with HoYoLAB */}
@@ -780,6 +796,7 @@ export default function Settings() {
               <button
                 type="button"
                 className="genshin-btn w-full flex flex-wrap justify-center items-center gap-2 py-2.5 min-h-[42px] text-xs sm:text-sm"
+                disabled={isAndroid}
                 onClick={() => setIsHoyoLoginOpen(true)}
               >
                 <span>🌟</span>
@@ -814,7 +831,7 @@ export default function Settings() {
                     value={hoyolabLtuid}
                     onChange={(e) => setHoyolabLtuid(e.target.value)}
                     placeholder="Enter ltuid"
-                    disabled={isConnecting}
+                    disabled={isAndroid || isConnecting}
                   />
                 </div>
                 <div>
@@ -829,14 +846,14 @@ export default function Settings() {
                     value={hoyolabLtoken}
                     onChange={(e) => setHoyolabLtoken(e.target.value)}
                     placeholder="Enter ltoken"
-                    disabled={isConnecting}
+                    disabled={isAndroid || isConnecting}
                   />
                 </div>
                 <button
                   type="button"
                   className="genshin-btn w-full mt-2 min-h-[40px] text-xs sm:text-sm"
                   onClick={handleConnectHoyolab}
-                  disabled={isConnecting}
+                  disabled={isAndroid || isConnecting}
                 >
                   {isConnecting ? 'Connecting...' : 'Connect'}
                 </button>
@@ -847,7 +864,7 @@ export default function Settings() {
       </div>
 
       <HoyoLoginModal
-        isOpen={isHoyoLoginOpen}
+        isOpen={!isAndroid && isHoyoLoginOpen}
         onClose={() => setIsHoyoLoginOpen(false)}
         onSuccess={() => {
           setIsHoyoLoginOpen(false);

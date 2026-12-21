@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useEffect, useRef } from 'react';
 import { acquireBodyScrollLock } from '../../utils/scrollLock';
 
@@ -8,6 +9,7 @@ export default function ActivityImportModal({
   isImporting = false,
 }) {
   const modalRef = useRef(null);
+  useAndroidBack(true, () => { if (!isImporting) onCancel(); }, 'confirmation');
   const confirmBtnRef = useRef(null);
   const prevActiveElementRef = useRef(null);
 

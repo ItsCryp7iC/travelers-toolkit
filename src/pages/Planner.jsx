@@ -153,10 +153,10 @@ export default function Planner() {
           </div>
 
           {/* Controls: Mode & Crafting Bonuses */}
-          <div className="flex items-center gap-2 flex-wrap shrink-0 self-start sm:self-auto">
+          <div className="flex items-center gap-2 flex-wrap min-w-0 max-w-full self-start sm:self-auto">
             {/* Crafting Mode Toggle */}
             <div
-              className="flex items-center bg-[var(--surface)] p-1 rounded-xl border border-[var(--border)] shrink-0"
+              className="flex flex-wrap items-center max-w-full bg-[var(--surface)] p-1 rounded-xl border border-[var(--border)]"
               role="group"
               aria-label="Calculation Mode"
             >
@@ -193,7 +193,7 @@ export default function Planner() {
             {/* Crafting Bonus Controls (Crafting-Aware mode only) */}
             {craftingMode === 'crafting-aware' && (
               <div
-                className="flex items-center gap-1.5 bg-[var(--surface)] p-1 rounded-xl border border-[var(--border)] shrink-0"
+                className="flex flex-wrap items-center gap-1.5 max-w-full bg-[var(--surface)] p-1 rounded-xl border border-[var(--border)]"
                 role="group"
                 aria-label="Crafting Bonus Options"
               >
@@ -223,7 +223,7 @@ export default function Planner() {
                 {craftingBonusOptions.enabled && (
                   <div
                     id="crafting-bonus-type-group"
-                    className="flex items-center gap-1 bg-black/20 p-0.5 rounded-lg border border-white/5"
+                    className="flex flex-wrap items-center gap-1 max-w-full bg-black/20 p-0.5 rounded-lg border border-white/5"
                     role="radiogroup"
                     aria-label="Bonus Type"
                   >

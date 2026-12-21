@@ -1,8 +1,10 @@
 import useStore from '../store/useStore';
+import { isAndroid } from '../platform/android';
 
 const AUTH_TIMEOUT_MS = 2 * 60 * 1000;
 
 export const triggerGoogleAuth = () => {
+  if (isAndroid) return Promise.resolve(false);
   return new Promise((resolve) => {
     const width = 500;
     const height = 600;

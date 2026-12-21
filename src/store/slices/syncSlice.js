@@ -1,9 +1,12 @@
+import { isAndroid } from '../../platform/android';
+
 export const createSyncSlice = (set, get) => ({
   syncPayload: null,
   isSyncing: false,
   setSyncPayload: (payload) => set({ syncPayload: payload }),
   setIsSyncing: (val) => set({ isSyncing: val }),
   handleSyncNotes: async (isAuto = false) => {
+    if (isAndroid) return { error: 'unavailable', message: 'HoYoLAB is unavailable in the Android prototype.' };
     const { hoyolabConnected, setHoyolabConnected, isSyncing, hoyolabAccount } = get();
     if (!hoyolabConnected) return { error: 'no_cookie' };
     if (isSyncing) return { error: 'already_syncing' };

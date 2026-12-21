@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useMemo, useRef } from 'react'
 import WeaponCard from '../components/WeaponCard'
 import AddWeaponModal from '../components/AddWeaponModal'
@@ -52,6 +53,8 @@ export default function Weapons() {
   // R2.1: Mobile collapsible search/filter state
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false)
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false)
+  useAndroidBack(mobileSearchOpen, () => setMobileSearchOpen(false), 'drawer');
+  useAndroidBack(mobileFiltersOpen, () => setMobileFiltersOpen(false), 'drawer');
 
   // Count active (non-default) filters
   const activeFilterCount = useMemo(() => {
@@ -215,7 +218,7 @@ export default function Weapons() {
                   </button>
                 </div>
               )}
-              <div className="flex items-center justify-between sm:justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2">
                 {/* View toggle */}
                 <div className="flex rounded-lg overflow-hidden border border-[var(--border)] shrink-0">
                   <button
@@ -564,7 +567,7 @@ export default function Weapons() {
       {/* ── Modals ── */}
       {isBatchModalOpen && <BatchAddWeaponModal onClose={() => setIsBatchModalOpen(false)} />}
       {editingWeapon && (() => {
-        const editingWeaponIndex = filtered.findIndex((w) => w === editingWeapon);
+        const editingWeaponIndex = filtered.findIndex((w) => w.id === editingWeapon.id);
         return (
           <AddWeaponModal
             existingWeapon={editingWeapon}

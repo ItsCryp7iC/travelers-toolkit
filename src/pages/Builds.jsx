@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -29,6 +30,7 @@ export default function Builds() {
   // Combobox state
   const [comboboxQuery, setComboboxQuery] = useState('');
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
+  useAndroidBack(isComboboxOpen, () => setIsComboboxOpen(false), 'drawer');
   const [highlightedIndex, setHighlightedIndex] = useState(0);
 
   // Refs for click outside and scrolling

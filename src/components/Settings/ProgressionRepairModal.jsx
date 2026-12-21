@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../../platform/androidBack';
 import React, { useState, useEffect, useMemo } from 'react';
 import useStore from '../../store/useStore';
 import {
@@ -39,6 +40,7 @@ export default function ProgressionRepairModal({
 
   // Execution state
   const [isApplying, setIsApplying] = useState(false);
+  useAndroidBack(isOpen, () => { if (!isApplying) onClose(); }, 'confirmation');
   const [transactionResult, setTransactionResult] = useState(null);
 
   // Cross-tab concurrency observation

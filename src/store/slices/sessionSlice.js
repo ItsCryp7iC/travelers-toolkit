@@ -1,7 +1,10 @@
+import { isAndroid } from '../../platform/android';
+
 export const createSessionSlice = (set, get) => ({
   googleConnected: false,
   googleUser: null,
   checkGoogleSession: async () => {
+    if (isAndroid) return false;
     try {
       const res = await fetch('/api/google/session');
       if (res.ok) {
@@ -16,6 +19,7 @@ export const createSessionSlice = (set, get) => ({
     return false;
   },
   disconnectGoogleSession: async () => {
+    if (isAndroid) return;
     try {
       await fetch('/api/google/session', { method: 'DELETE' });
     } catch (err) {
@@ -29,6 +33,7 @@ export const createSessionSlice = (set, get) => ({
   setHoyolabConnected: (val) => set({ hoyolabConnected: val }),
   setHoyolabAccount: (acc) => set({ hoyolabAccount: acc }),
   checkHoyolabSession: async () => {
+    if (isAndroid) return false;
     try {
       const res = await fetch('/api/hoyolab/session');
       if (res.ok) {
@@ -43,6 +48,7 @@ export const createSessionSlice = (set, get) => ({
     return false;
   },
   connectHoyolabSession: async (ltuid, ltoken) => {
+    if (isAndroid) return { error: 'unavailable', message: 'HoYoLAB is unavailable in the Android prototype.' };
     try {
       const res = await fetch('/api/hoyolab/session', {
         method: 'POST',
@@ -63,6 +69,7 @@ export const createSessionSlice = (set, get) => ({
     }
   },
   disconnectHoyolabSession: async () => {
+    if (isAndroid) return;
     try {
       await fetch('/api/hoyolab/session', { method: 'DELETE' });
     } catch (err) {

@@ -1,3 +1,4 @@
+import { useAndroidBack } from '../platform/androidBack';
 import React, { useEffect, useRef } from 'react'
 import { ELEMENTS, WEAPON_TYPES, formatName, getInitials, getStars, getRarityClass } from '../utils/gameData'
 import GenshinImage from './GenshinImage'
@@ -7,6 +8,7 @@ import { formatMaterialName } from '../utils/calculator'
 
 export default function CharacterInfoModal({ character, onClose }) {
   const modalRef = useRef(null)
+  useAndroidBack(true, onClose);
   const { name, rarity, element, weapon_type, materials } = character
   const displayName = formatName(name)
   const elConfig = ELEMENTS[element] || ELEMENTS.Unknown

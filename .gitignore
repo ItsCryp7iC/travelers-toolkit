@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-android/
 dist-ssr/
 *.local
 logs
@@ -38,3 +39,19 @@ Desktop.ini
 
 # Code Coverage
 coverage/
+# Tauri / Android local and generated build artifacts
+src-tauri/target/
+src-tauri/gen/schemas/
+.gradle/
+.kotlin/
+**/local.properties
+**/key.properties
+**/keystore.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+src-tauri/gen/android/**/build/
+src-tauri/gen/android/**/.cxx/
+src-tauri/gen/android/**/.externalNativeBuild/
+src-tauri/gen/android/**/*.iml
